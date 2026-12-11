@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">TaskBuddy</string>
+    <string name="app_tagline">Plan • Focus • Grow</string>
+    <string name="priority_high">High</string>
+    <string name="priority_medium">Medium</string>
+    <string name="priority_low">Low</string>
+    <string name="a11y_priority_badge">Priority: %1$s</string>
+    <string name="a11y_mark_task_done">Mark %1$s as done</string>
+    <string name="a11y_mark_task_undone">Mark %1$s as not done</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_pet">Pet</string>
+    <string name="nav_settings">Settings</string>
+    <string name="placeholder_pet_title">Pet room</string>
+    <string name="placeholder_pet_message">Your companion’s room and accessories are coming soon.</string>
+    <string name="placeholder_settings_title">Settings</string>
+    <string name="placeholder_settings_message">Themes, notifications, and backup options are coming soon.</string>
+</resources>

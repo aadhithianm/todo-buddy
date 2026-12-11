@@ -1,0 +1,28 @@
+{
+  "pets": [
+    {
+      "id": "mochi",
+      "displayName": "Mochi",
+      "species": "Cat",
+      "defaultName": "Mochi",
+      "personality": "CHEERY",
+      "riveAssetPath": "pets/mochi.riv"
+    },
+    {
+      "id": "pip",
+      "displayName": "Pip",
+      "species": "Penguin",
+      "defaultName": "Pip",
+      "personality": "CALM",
+      "riveAssetPath": "pets/pip.riv"
+    },
+    {
+      "id": "clover",
+      "displayName": "Clover",
+      "species": "Bunny",
+      "defaultName": "Clover",
+      "personality": "CHEEKY",
+      "riveAssetPath": "pets/clover.riv"
+    }
+  ]
+}

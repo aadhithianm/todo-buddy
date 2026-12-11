@@ -1,0 +1,29 @@
+<resources>
+    <string name="pet_emotion_idle">resting</string>
+    <string name="pet_emotion_happy">happy</string>
+    <string name="pet_emotion_excited">excited</string>
+    <string name="pet_emotion_proud">proud</string>
+    <string name="pet_emotion_sleepy">sleepy</string>
+    <string name="pet_emotion_worried">worried</string>
+    <string name="pet_emotion_sad">sad</string>
+    <string name="pet_emotion_cheering_on">cheering you on</string>
+
+    <string name="a11y_pet_host">%1$s, %2$s</string>
+    <string name="a11y_pet_tap_action">React</string>
+    <string name="a11y_pet_long_press_action">Pet</string>
+
+    <string name="pet_room_title">Pet Room</string>
+    <string name="pet_room_choose_companion">Choose companion</string>
+    <string name="pet_room_name_label">Pet name</string>
+    <string name="pet_room_name_placeholder">Enter a name</string>
+    <string name="pet_room_save_name">Save</string>
+    <string name="pet_room_quiet_title">Quiet pet</string>
+    <string name="pet_room_quiet_subtitle">Mute speech bubbles and pet notifications</string>
+    <string name="pet_room_personality_cheery">Cheery</string>
+    <string name="pet_room_personality_calm">Calm</string>
+    <string name="pet_room_personality_cheeky">Cheeky</string>
+    <string name="pet_room_species_personality">%1$s · %2$s</string>
+    <string name="pet_room_tap_hint">Tap to say hi · Long-press to pet</string>
+    <string name="a11y_pet_select_card">Select %1$s, %2$s</string>
+    <string name="a11y_pet_selected">Selected</string>
+</resources>

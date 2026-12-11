@@ -1,0 +1,41 @@
+<resources>
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+
+    <plurals name="home_streak_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+
+    <string name="home_progress_summary">%1$d of %2$d done</string>
+    <string name="home_priority_section_title">Priority</string>
+    <string name="home_category_uncategorized">General</string>
+
+    <string name="home_empty_title">No tasks for today</string>
+    <string name="home_empty_message">Add a task to get started, or enjoy the quiet.</string>
+    <string name="home_empty_action">Add task</string>
+
+    <string name="home_pet_prompt_empty">Quiet day ahead. Add a task whenever you are ready.</string>
+    <string name="home_pet_prompt_all_done">Everything for today is done. Steady work.</string>
+
+    <plurals name="home_pet_prompt_priority">
+        <item quantity="one">One priority left. Ready to start?</item>
+        <item quantity="other">%1$d priorities left. Want to start with the first one?</item>
+    </plurals>
+
+    <plurals name="home_pet_prompt_remaining">
+        <item quantity="one">One task left for today.</item>
+        <item quantity="other">%1$d tasks left for today.</item>
+    </plurals>
+
+    <string name="home_task_deleted">Deleted "%1$s"</string>
+    <string name="home_undo_action">Undo</string>
+    <string name="home_due_overdue">Overdue</string>
+    <string name="home_due_today">Today</string>
+
+    <string name="a11y_home_pet_stage">%1$s, resting</string>
+    <string name="a11y_home_streak_chip">Current streak: %1$s</string>
+    <string name="a11y_home_progress">Today progress: %1$d of %2$d tasks done</string>
+    <string name="a11y_home_delete_task">Delete %1$s</string>
+</resources>

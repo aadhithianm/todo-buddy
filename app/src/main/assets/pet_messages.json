@@ -1,0 +1,472 @@
+{
+  "entries": [
+    {
+      "event": "APP_OPENED",
+      "mood": "IDLE",
+      "personality": "CHEERY",
+      "messages": [
+        "Heya! Ready for a cozy, productive day?",
+        "So glad you're here! What's first?",
+        "Clean slate today. Let's make it shine!",
+        "All caught up! Enjoy the calm.",
+        "Sun's out, paws up! Ready when you are."
+      ]
+    },
+    {
+      "event": "APP_OPENED",
+      "mood": "IDLE",
+      "personality": "CALM",
+      "messages": [
+        "Quiet morning. Take your time.",
+        "Nothing urgent right now. Breathe easy.",
+        "A clear list and a calm mind.",
+        "Here whenever you feel like starting.",
+        "Peaceful pause. Enjoy the space."
+      ]
+    },
+    {
+      "event": "APP_OPENED",
+      "mood": "IDLE",
+      "personality": "CHEEKY",
+      "messages": [
+        "Oh look who's here! Missing me already?",
+        "Zero tasks? Did we actually beat the list?",
+        "Nothing pending. Quick, take a victory nap!",
+        "My ears perked up. What's the plan today?",
+        "Empty list? Suspicious... or impressive!"
+      ]
+    },
+    {
+      "event": "APP_OPENED",
+      "mood": "CHEERING_ON",
+      "personality": "CHEERY",
+      "messages": [
+        "You've got this! One small step first.",
+        "Let's tackle today together!",
+        "I'm cheering right here in your pocket!",
+        "Pick an easy win to get rolling!",
+        "Big day ahead, and you're more than ready."
+      ]
+    },
+    {
+      "event": "APP_OPENED",
+      "mood": "CHEERING_ON",
+      "personality": "CALM",
+      "messages": [
+        "One thing at a time. No rush.",
+        "Steady steps carry you far today.",
+        "Start with what feels lightest.",
+        "I'm right beside you as you work.",
+        "Small progress is still real progress."
+      ]
+    },
+    {
+      "event": "APP_OPENED",
+      "mood": "CHEERING_ON",
+      "personality": "CHEEKY",
+      "messages": [
+        "Alright, let's show that to-do list who's boss.",
+        "Pick one task. I'll do the moral support.",
+        "Ready to knock a few off the board?",
+        "Bet you can finish one before I blink.",
+        "Let's get a quick win on the scoreboard!"
+      ]
+    },
+    {
+      "event": "TASK_COMPLETED",
+      "mood": "HAPPY",
+      "personality": "CHEERY",
+      "messages": [
+        "Yay! {taskTitle} is all done!",
+        "Woohoo! That felt awesome, right?",
+        "Check! Look at you go!",
+        "Gold star for finishing {taskTitle}!",
+        "Happy dance! Another one checked off!"
+      ]
+    },
+    {
+      "event": "TASK_COMPLETED",
+      "mood": "HAPPY",
+      "personality": "CALM",
+      "messages": [
+        "Nicely done on {taskTitle}.",
+        "One more weight off your shoulders.",
+        "Smooth and steady. Well finished.",
+        "{taskTitle} is complete. Take a breath.",
+        "Quietly proud of that check-off."
+      ]
+    },
+    {
+      "event": "TASK_COMPLETED",
+      "mood": "HAPPY",
+      "personality": "CHEEKY",
+      "messages": [
+        "Boom! {taskTitle} didn't stand a chance.",
+        "Look at you, actually doing the thing!",
+        "Checked off {taskTitle}. Smooth move.",
+        "Another one bites the dust!",
+        "Wait, that was fast. Who are you?!"
+      ]
+    },
+    {
+      "event": "ALL_PRIORITY_DONE",
+      "mood": "PROUD",
+      "personality": "CHEERY",
+      "messages": [
+        "All priority tasks done! So proud of you!",
+        "You crushed every top task today!",
+        "Look at that clean priority list! Amazing!",
+        "Big high-five! Top goals complete!",
+        "You made today count. Time to celebrate!"
+      ]
+    },
+    {
+      "event": "ALL_PRIORITY_DONE",
+      "mood": "PROUD",
+      "personality": "CALM",
+      "messages": [
+        "Every priority is settled. Rest easy.",
+        "Your main goals for today are complete.",
+        "Well paced, well finished. Proud of you.",
+        "Nothing heavy left on your plate.",
+        "A truly solid day of focus."
+      ]
+    },
+    {
+      "event": "ALL_PRIORITY_DONE",
+      "mood": "PROUD",
+      "personality": "CHEEKY",
+      "messages": [
+        "All priorities done! Show-off (I love it).",
+        "Top tasks cleared! Permission to lounge.",
+        "Mic drop. Every big task is handled.",
+        "You actually cleared the whole priority row!",
+        "Okay, superstar, save some energy for tomorrow."
+      ]
+    },
+    {
+      "event": "ALL_PRIORITY_DONE",
+      "mood": "EXCITED",
+      "personality": "CHEERY",
+      "messages": [
+        "Streak grew AND priorities done! Woohoo!",
+        "Unstoppable! Our streak just leveled up!",
+        "Best day ever! Streak up, tasks done!",
+        "Zoomies! Look at that growing streak!",
+        "Top tasks cleared and streak extended!"
+      ]
+    },
+    {
+      "event": "ALL_PRIORITY_DONE",
+      "mood": "EXCITED",
+      "personality": "CALM",
+      "messages": [
+        "All priorities done, and your streak grew.",
+        "Another steady day added to your streak.",
+        "Quiet consistency pays off. Streak up!",
+        "Priorities complete. Your rhythm is strong.",
+        "Day complete, streak glowing softly."
+      ]
+    },
+    {
+      "event": "ALL_PRIORITY_DONE",
+      "mood": "EXCITED",
+      "personality": "CHEEKY",
+      "messages": [
+        "Streak grew AND priorities cleared? Legend!",
+        "Look at that streak climbing! Keep rolling!",
+        "Two wins at once! Somebody stop you!",
+        "Streak +1, stress -100. Nice trade.",
+        "Okay, we are officially on a roll now!"
+      ]
+    },
+    {
+      "event": "PRIORITY_PENDING_LATE",
+      "mood": "WORRIED",
+      "personality": "CHEERY",
+      "messages": [
+        "{count} priority left—want to try just one?",
+        "Evening check-in: {count} key task still waiting.",
+        "Still time for {count} quick priority win!",
+        "No pressure, just {count} top item left today.",
+        "Let's peek at {count} priority before winding down."
+      ]
+    },
+    {
+      "event": "PRIORITY_PENDING_LATE",
+      "mood": "WORRIED",
+      "personality": "CALM",
+      "messages": [
+        "{count} priority remains. Even a start counts.",
+        "Gentle reminder: {count} key task still open.",
+        "Day is winding down—{count} priority left.",
+        "If energy allows, {count} item is waiting.",
+        "Soft nudge: {count} priority left for today."
+      ]
+    },
+    {
+      "event": "PRIORITY_PENDING_LATE",
+      "mood": "WORRIED",
+      "personality": "CHEEKY",
+      "messages": [
+        "Psst—{count} priority is still waving at us.",
+        "Day's almost over and {count} big one remains!",
+        "Want to ambush {count} priority real quick?",
+        "Just {count} key task left before couch time.",
+        "My whiskers say {count} priority wants attention."
+      ]
+    },
+    {
+      "event": "STREAK_SAVED_BY_GRACE",
+      "mood": "SAD",
+      "personality": "CHEERY",
+      "messages": [
+        "Grace day saved our streak! Glad you're back.",
+        "Whew, grace caught us! Fresh start today.",
+        "Missed yesterday, streak safe. You're okay!",
+        "Your grace shield worked! Let's go gently.",
+        "Back together again, and streak is intact!"
+      ]
+    },
+    {
+      "event": "STREAK_SAVED_BY_GRACE",
+      "mood": "SAD",
+      "personality": "CALM",
+      "messages": [
+        "A grace day kept your streak safe.",
+        "Rest happens. Your streak is still here.",
+        "Gentle cushion used. Welcome back today.",
+        "No harm done—grace held your place.",
+        "Glad you're here. Ready for a calm today."
+      ]
+    },
+    {
+      "event": "STREAK_SAVED_BY_GRACE",
+      "mood": "SAD",
+      "personality": "CHEEKY",
+      "messages": [
+        "Grace day to the rescue! Close call, huh?",
+        "Streak survived thanks to a sneaky grace day.",
+        "Good thing we packed a spare grace day!",
+        "Yesterday took a detour, streak stayed put.",
+        "Back in action! Grace has your back."
+      ]
+    },
+    {
+      "event": "STREAK_BROKEN",
+      "mood": "SAD",
+      "personality": "CHEERY",
+      "messages": [
+        "New day, fresh streak! I'm still cheering.",
+        "Streaks reset, but your progress stays.",
+        "Glad you came back! Let's start a fresh one.",
+        "Every big streak starts at day one.",
+        "No worries at all—today is a brand new start!"
+      ]
+    },
+    {
+      "event": "STREAK_BROKEN",
+      "mood": "SAD",
+      "personality": "CALM",
+      "messages": [
+        "A fresh beginning today. No judgment.",
+        "Numbers reset; your effort never vanishes.",
+        "Welcome back. One small step starts anew.",
+        "It's okay to pause. Today is yours.",
+        "Quietly starting fresh together today."
+      ]
+    },
+    {
+      "event": "STREAK_BROKEN",
+      "mood": "SAD",
+      "personality": "CHEEKY",
+      "messages": [
+        "Streak hit reset—more room for a comeback!",
+        "Plot twist: day one of your best streak yet.",
+        "Okay, fresh scoreboard. Let's beat the old one!",
+        "Rest days happen. Ready for round two?",
+        "Even pros restart sometimes. Let's roll!"
+      ]
+    },
+    {
+      "event": "LATE_NIGHT_OR_INACTIVE",
+      "mood": "SLEEPY",
+      "personality": "CHEERY",
+      "messages": [
+        "Yawn... cozy hours! Don't forget to rest.",
+        "Sleepy paws! Tomorrow is waiting for us.",
+        "Getting late—save some energy for sleep!",
+        "Lights low, eyelids heavy... goodnight!",
+        "Missed you! Wrapping up for some rest?"
+      ]
+    },
+    {
+      "event": "LATE_NIGHT_OR_INACTIVE",
+      "mood": "SLEEPY",
+      "personality": "CALM",
+      "messages": [
+        "Late hour. Let the day rest now.",
+        "Quiet night. Sleep will recharge you.",
+        "Softly drifting off... rest well.",
+        "Nothing needs fixing at this hour.",
+        "Peaceful night. See you in the morning."
+      ]
+    },
+    {
+      "event": "LATE_NIGHT_OR_INACTIVE",
+      "mood": "SLEEPY",
+      "personality": "CHEEKY",
+      "messages": [
+        "Zzz... wake me if it's snacks, not tasks.",
+        "Past bedtime! Even bunnies clock out.",
+        "My ears are drooping. Go get some sleep!",
+        "Night-owl mode? I'm already half asleep.",
+        "Doze alert: tomorrow's list can wait."
+      ]
+    },
+    {
+      "event": "PET_TAPPED",
+      "mood": "HAPPY",
+      "personality": "CHEERY",
+      "messages": [
+        "Hehe, hi! Thanks for the boop!",
+        "Boop! Always happy to see you!",
+        "Purr! Need a little cheer boost?",
+        "Tap received! Sending good vibes!",
+        "Yay, attention! You're doing great!"
+      ]
+    },
+    {
+      "event": "PET_TAPPED",
+      "mood": "HAPPY",
+      "personality": "CALM",
+      "messages": [
+        "Hello there. Glad you stopped by.",
+        "A gentle tap back to you.",
+        "Right here with you today.",
+        "Soft nod. Take a quick breath.",
+        "Nice to share a quiet moment."
+      ]
+    },
+    {
+      "event": "PET_TAPPED",
+      "mood": "HAPPY",
+      "personality": "CHEEKY",
+      "messages": [
+        "Hey! Careful, that tickles my nose!",
+        "Boop tax paid. Carry on!",
+        "Did you tap for luck? Granted.",
+        "Oh, you DO remember I'm cute!",
+        "Poking me won't finish tasks... or will it?"
+      ]
+    },
+    {
+      "event": "PET_LONG_PRESSED",
+      "mood": "PROUD",
+      "personality": "CHEERY",
+      "messages": [
+        "Aww, head pats! Best part of my day!",
+        "So cozy! Thank you for the pets!",
+        "Melted into a happy puddle!",
+        "Extra purrs for the best human!",
+        "Nothing beats a warm pat!"
+      ]
+    },
+    {
+      "event": "PET_LONG_PRESSED",
+      "mood": "PROUD",
+      "personality": "CALM",
+      "messages": [
+        "Warm and grounding. Thank you.",
+        "A quiet moment together. Lovely.",
+        "Gentle pats make the day softer.",
+        "Resting happily in your care.",
+        "Peaceful pause. Much appreciated."
+      ]
+    },
+    {
+      "event": "PET_LONG_PRESSED",
+      "mood": "PROUD",
+      "personality": "CHEEKY",
+      "messages": [
+        "Okay, don't stop... five more seconds.",
+        "Quality ear scratches. 10 out of 10.",
+        "Bribery works. I'm officially delighted.",
+        "Keep that up and I'll forgive anything.",
+        "Ah yes, the royal treatment!"
+      ]
+    },
+    {
+      "event": "WATER_GOAL_HIT",
+      "mood": "EXCITED",
+      "personality": "CHEERY",
+      "messages": [
+        "Hydration goal hit! Sparkly and refreshed!",
+        "Full water goal! Your body says thanks!",
+        "Splash! You drank all your water today!",
+        "Hydrated hero! Way to care for yourself!",
+        "Water goal complete! Feeling fresh!"
+      ]
+    },
+    {
+      "event": "WATER_GOAL_HIT",
+      "mood": "EXCITED",
+      "personality": "CALM",
+      "messages": [
+        "Water goal reached. Steady self-care.",
+        "Well hydrated today. Feels good.",
+        "Daily water complete. Quietly thriving.",
+        "Nice rhythm—your water goal is met.",
+        "Refreshed and balanced for the day."
+      ]
+    },
+    {
+      "event": "WATER_GOAL_HIT",
+      "mood": "EXCITED",
+      "personality": "CHEEKY",
+      "messages": [
+        "Look at you, practically a houseplant now!",
+        "Water goal crushed! Crisp and hydrated.",
+        "100% hydrated. Brainpower unlocked!",
+        "Even a penguin respects that water intake.",
+        "H2O champion of the day!"
+      ]
+    },
+    {
+      "event": "CHEERING_ON",
+      "mood": "CHEERING_ON",
+      "personality": "CHEERY",
+      "messages": [
+        "Cheering you on with {taskTitle}!",
+        "{count} to go—you're doing awesome!",
+        "Tiny steps count! Go get {taskTitle}!",
+        "I'm waving my little paws for you!",
+        "You've got {count} left—piece of cake!"
+      ]
+    },
+    {
+      "event": "CHEERING_ON",
+      "mood": "CHEERING_ON",
+      "personality": "CALM",
+      "messages": [
+        "Focus gently on {taskTitle}.",
+        "{count} task ahead. One calm step.",
+        "Steady progress on {taskTitle}.",
+        "No hurry—just {count} in front of you.",
+        "I'm quietly cheering you through {count}."
+      ]
+    },
+    {
+      "event": "CHEERING_ON",
+      "mood": "CHEERING_ON",
+      "personality": "CHEEKY",
+      "messages": [
+        "Go get {taskTitle}! I'll watch from here.",
+        "{count} left! Bet you breeze through it.",
+        "Show {taskTitle} who's the real boss!",
+        "Just {count} more—then we celebrate!",
+        "Rooting for you on {taskTitle}!"
+      ]
+    }
+  ]
+}
