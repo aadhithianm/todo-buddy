@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import io.github.aadhithianm.taskbuddy.AppContainer
 import io.github.aadhithianm.taskbuddy.core.time.TimeProvider
 import io.github.aadhithianm.taskbuddy.data.local.entity.Category
+import io.github.aadhithianm.taskbuddy.data.local.entity.RepeatRule
+import io.github.aadhithianm.taskbuddy.data.local.entity.SubtaskEntity
 import io.github.aadhithianm.taskbuddy.data.local.entity.Task
 import io.github.aadhithianm.taskbuddy.data.local.entity.TaskPriority
 import io.github.aadhithianm.taskbuddy.data.repository.CategoryRepository
@@ -48,6 +50,8 @@ data class TaskDraft(
     val priority: TaskPriority = TaskPriority.MEDIUM,
     val dueDate: LocalDate? = null,
     val dueTime: LocalTime? = null,
+    val repeatRule: RepeatRule = RepeatRule.NONE,
+    val pendingSubtasks: List<String> = emptyList(),
 )
 
 data class TasksUiState(
@@ -68,6 +72,7 @@ private data class TasksFilterState(
     val editingTask: Task? = null,
 )
 
+@Suppress("TooManyFunctions")
 class TasksViewModel(
     private val taskRepository: TaskRepository,
     private val categoryRepository: CategoryRepository,
@@ -150,8 +155,14 @@ class TasksViewModel(
                         priority = draft.priority,
                         dueDate = draft.dueDate,
                         dueTime = draft.dueTime,
+                        repeatRule = draft.repeatRule.toStorageValue(),
                     ),
                 )
+                draft.pendingSubtasks.forEach { subtaskTitle ->
+                    if (subtaskTitle.isNotBlank()) {
+                        taskRepository.addSubtask(createdId, subtaskTitle)
+                    }
+                }
                 taskRepository.getTaskById(createdId)?.let { created ->
                     reminderScheduler?.scheduleTaskReminder(created)
                 }
@@ -163,6 +174,7 @@ class TasksViewModel(
                     priority = draft.priority,
                     dueDate = draft.dueDate,
                     dueTime = draft.dueTime,
+                    repeatRule = draft.repeatRule.toStorageValue(),
                 )
                 taskRepository.updateTask(updated)
                 reminderScheduler?.scheduleTaskReminder(updated)
@@ -206,6 +218,27 @@ class TasksViewModel(
 
     fun clearUndoBanner() {
         taskRepository.clearUndo()
+    }
+
+    fun observeSubtasks(taskId: Long) = taskRepository.observeSubtasks(taskId)
+
+    fun addSubtask(taskId: Long, title: String) {
+        if (title.isBlank()) return
+        viewModelScope.launch {
+            taskRepository.addSubtask(taskId, title)
+        }
+    }
+
+    fun toggleSubtask(subtaskId: Long) {
+        viewModelScope.launch {
+            taskRepository.toggleSubtask(subtaskId)
+        }
+    }
+
+    fun deleteSubtask(subtaskId: Long) {
+        viewModelScope.launch {
+            taskRepository.deleteSubtask(subtaskId)
+        }
     }
 
     companion object {

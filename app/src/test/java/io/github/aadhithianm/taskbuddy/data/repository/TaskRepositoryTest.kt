@@ -40,7 +40,11 @@ class TaskRepositoryTest {
         database = Room.inMemoryDatabaseBuilder(context, TaskBuddyDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        taskRepository = TaskRepository(database.taskDao(), timeProvider)
+        taskRepository = TaskRepository(
+            taskDao = database.taskDao(),
+            timeProvider = timeProvider,
+            subtaskDao = database.subtaskDao(),
+        )
         categoryRepository = CategoryRepository(database.categoryDao())
     }
 
@@ -184,5 +188,60 @@ class TaskRepositoryTest {
 
         val blankUpdate = runCatching { taskRepository.updateTask(updated.copy(title = " ")) }
         assertTrue(blankUpdate.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test
+    fun `subtask CRUD works and cascades on parent task delete`() = runTest {
+        val taskId = taskRepository.createTask(NewTaskInput("Prepare presentation"))
+        val sub1 = taskRepository.addSubtask(taskId, "  Outline slides ")
+        val sub2 = taskRepository.addSubtask(taskId, "Practice timing")
+
+        val initial = taskRepository.observeSubtasks(taskId).first()
+        assertEquals(listOf("Outline slides", "Practice timing"), initial.map { it.title })
+        assertEquals(listOf(0, 1), initial.map { it.sortOrder })
+        assertFalse(initial.first().isDone)
+
+        assertTrue(taskRepository.toggleSubtask(sub1))
+        assertTrue(taskRepository.observeSubtasks(taskId).first().first { it.id == sub1 }.isDone)
+        assertFalse(taskRepository.toggleSubtask(9999L))
+
+        assertTrue(taskRepository.deleteSubtask(sub2))
+        assertFalse(taskRepository.deleteSubtask(9999L))
+        assertEquals(1, taskRepository.observeSubtasks(taskId).first().size)
+
+        val blankSub = runCatching { taskRepository.addSubtask(taskId, "  ") }
+        assertTrue(blankSub.exceptionOrNull() is IllegalArgumentException)
+
+        taskRepository.deleteTask(taskId)
+        assertTrue(taskRepository.observeSubtasks(taskId).first().isEmpty())
+    }
+
+    @Test
+    fun `toggling repeating task done spawns next occurrence and unchecking does not`() = runTest {
+        val friday = LocalDate.of(2026, 12, 11)
+        val taskId = taskRepository.createTask(
+            NewTaskInput(
+                title = "Daily review",
+                priority = TaskPriority.HIGH,
+                dueDate = friday,
+                dueTime = LocalTime.of(9, 0),
+                repeatRule = "WEEKDAYS",
+            ),
+        )
+
+        assertTrue(taskRepository.toggleTaskDone(taskId))
+        val afterComplete = taskRepository.observeAllTasks().first()
+        assertEquals(2, afterComplete.size)
+        val nextTask = afterComplete.first { it.id != taskId }
+        assertEquals("Daily review", nextTask.title)
+        assertEquals(TaskPriority.HIGH, nextTask.priority)
+        assertEquals(LocalDate.of(2026, 12, 14), nextTask.dueDate)
+        assertEquals(LocalTime.of(9, 0), nextTask.dueTime)
+        assertEquals("WEEKDAYS", nextTask.repeatRule)
+        assertFalse(nextTask.isDone)
+
+        // Unchecking the original task must not spawn another occurrence
+        assertTrue(taskRepository.toggleTaskDone(taskId))
+        assertEquals(2, taskRepository.observeAllTasks().first().size)
     }
 }

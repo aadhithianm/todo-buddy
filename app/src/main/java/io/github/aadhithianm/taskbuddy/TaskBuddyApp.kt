@@ -8,13 +8,16 @@ import io.github.aadhithianm.taskbuddy.data.local.TaskBuddyDatabase
 import io.github.aadhithianm.taskbuddy.data.repository.CategoryRepository
 import io.github.aadhithianm.taskbuddy.data.repository.HabitRepository
 import io.github.aadhithianm.taskbuddy.data.repository.PreferencesRepository
+import io.github.aadhithianm.taskbuddy.data.repository.RewardsRepository
 import io.github.aadhithianm.taskbuddy.data.repository.StreakRepository
 import io.github.aadhithianm.taskbuddy.data.repository.TaskRepository
 import io.github.aadhithianm.taskbuddy.engine.PetAssetParser
 import io.github.aadhithianm.taskbuddy.engine.PetMessageEngine
 import io.github.aadhithianm.taskbuddy.engine.PetMoodEngine
+import io.github.aadhithianm.taskbuddy.engine.PetOfTheDayEngine
 import io.github.aadhithianm.taskbuddy.engine.PetRosterEntry
 import io.github.aadhithianm.taskbuddy.engine.ReminderPlanner
+import io.github.aadhithianm.taskbuddy.engine.RewardsEngine
 import io.github.aadhithianm.taskbuddy.engine.StreakEngine
 import io.github.aadhithianm.taskbuddy.notify.ReminderChannels
 import io.github.aadhithianm.taskbuddy.notify.ReminderCopy
@@ -39,6 +42,7 @@ class AppContainer(context: Context) {
             taskDao = database.taskDao(),
             timeProvider = timeProvider,
             onTasksChanged = { WidgetUpdater.updateTasksAndPet(appContext) },
+            subtaskDao = database.subtaskDao(),
         )
     }
     val categoryRepository: CategoryRepository by lazy {
@@ -63,6 +67,18 @@ class AppContainer(context: Context) {
     }
     val streakEngine: StreakEngine by lazy {
         StreakEngine(clock = timeProvider.clock, zoneId = timeProvider.zone())
+    }
+    val rewardsEngine: RewardsEngine by lazy {
+        RewardsEngine()
+    }
+    val petOfTheDayEngine: PetOfTheDayEngine by lazy {
+        PetOfTheDayEngine(clock = timeProvider.clock, zoneId = timeProvider.zone())
+    }
+    val rewardsRepository: RewardsRepository by lazy {
+        RewardsRepository(
+            context = appContext,
+            rewardsEngine = rewardsEngine,
+        )
     }
     val reminderPlanner: ReminderPlanner by lazy {
         ReminderPlanner(zoneId = timeProvider.zone())

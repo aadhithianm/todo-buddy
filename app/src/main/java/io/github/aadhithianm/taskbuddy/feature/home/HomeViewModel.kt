@@ -13,6 +13,8 @@ import io.github.aadhithianm.taskbuddy.data.local.entity.Task
 import io.github.aadhithianm.taskbuddy.data.local.entity.TaskPriority
 import io.github.aadhithianm.taskbuddy.data.repository.CategoryRepository
 import io.github.aadhithianm.taskbuddy.data.repository.PreferencesRepository
+import io.github.aadhithianm.taskbuddy.data.repository.RewardsRepository
+import io.github.aadhithianm.taskbuddy.data.repository.RewardsState
 import io.github.aadhithianm.taskbuddy.data.repository.StreakMode
 import io.github.aadhithianm.taskbuddy.data.repository.StreakRepository
 import io.github.aadhithianm.taskbuddy.data.repository.TaskRepository
@@ -22,16 +24,20 @@ import io.github.aadhithianm.taskbuddy.engine.PetEmotion
 import io.github.aadhithianm.taskbuddy.engine.PetEvent
 import io.github.aadhithianm.taskbuddy.engine.PetMoodEngine
 import io.github.aadhithianm.taskbuddy.engine.PetMoodInput
+import io.github.aadhithianm.taskbuddy.engine.PetOfTheDayEngine
 import io.github.aadhithianm.taskbuddy.engine.PetPersonality
+import io.github.aadhithianm.taskbuddy.engine.RewardsEngine
 import io.github.aadhithianm.taskbuddy.feature.pet.PetDependencies
 import io.github.aadhithianm.taskbuddy.feature.pet.PetReactionSignal
 import io.github.aadhithianm.taskbuddy.feature.pet.PetReactionType
 import io.github.aadhithianm.taskbuddy.feature.pet.resolvePetDisplayName
 import io.github.aadhithianm.taskbuddy.feature.pet.resolvePetEntry
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -105,6 +111,8 @@ data class HomeUiState(
     val pendingRestWeekdayEffectiveDate: LocalDate? = null,
     val dayRecords: List<DayRecord> = emptyList(),
     val progress: HomeProgress = HomeProgress(),
+    val level: Int = 1,
+    val totalXp: Int = 0,
     val petPrompt: HomePetPrompt = HomePetPrompt.Empty,
     val priorityTasks: List<HomeTaskItem> = emptyList(),
     val categoryGroups: List<HomeCategoryGroup> = emptyList(),
@@ -136,6 +144,7 @@ private data class HomeBuildInput(
     val deletedTask: Task?,
     val interaction: HomePetInteraction,
     val streak: HomeStreakSnapshot,
+    val rewards: RewardsState = RewardsState(),
 )
 
 data class HomeRepositories(
@@ -143,6 +152,7 @@ data class HomeRepositories(
     val categories: CategoryRepository,
     val preferences: PreferencesRepository,
     val streaks: StreakRepository,
+    val rewards: RewardsRepository? = null,
 )
 
 internal fun greetingPeriodFor(time: LocalTime): HomeGreetingPeriod = when (time.hour) {
@@ -158,12 +168,19 @@ class HomeViewModel(
     private val petDeps: PetDependencies = PetDependencies(
         moodEngine = PetMoodEngine(clock = timeProvider.clock),
     ),
+    private val petOfTheDayEngine: PetOfTheDayEngine = PetOfTheDayEngine(
+        clock = timeProvider.clock,
+        zoneId = timeProvider.zone(),
+    ),
+    private val rewardsEngine: RewardsEngine = RewardsEngine(),
 ) : ViewModel() {
 
     private val taskRepository = repositories.tasks
     private val categoryRepository = repositories.categories
     private val preferencesRepository = repositories.preferences
     private val streakRepository = repositories.streaks
+    private val rewardsRepository = repositories.rewards
+    private val rewardsFlow: Flow<RewardsState> = rewardsRepository?.state ?: flowOf(RewardsState())
 
     private val petInteraction = MutableStateFlow(HomePetInteraction())
     private var latestPreferences: UserPreferences = UserPreferences()
@@ -212,8 +229,12 @@ class HomeViewModel(
         categoryRepository.observeAllCategories(),
         preferencesRepository.preferences,
         taskRepository.lastDeletedTask,
-        combine(petInteraction, streakFlow) { interaction, streak -> interaction to streak },
-    ) { tasks, categories, preferences, deletedTask, (interaction, streak) ->
+        combine(
+            petInteraction,
+            streakFlow,
+            rewardsFlow,
+        ) { interaction, streak, rewards -> Triple(interaction, streak, rewards) },
+    ) { tasks, categories, preferences, deletedTask, (interaction, streak, rewards) ->
         latestPreferences = preferences
         buildUiState(
             HomeBuildInput(
@@ -223,6 +244,7 @@ class HomeViewModel(
                 deletedTask = deletedTask,
                 interaction = interaction,
                 streak = streak,
+                rewards = rewards,
             ),
         )
     }.stateIn(
@@ -243,6 +265,10 @@ class HomeViewModel(
                 reminderScheduler?.scheduleTaskReminder(updated)
             }
             if (task != null && !task.isDone) {
+                rewardsRepository?.awardTaskCompletion(
+                    priority = task.priority,
+                    bestStreak = uiState.value.streakState.best,
+                )
                 val nextPriorityRemaining = if (task.priority == TaskPriority.HIGH) {
                     (latestMoodInput.priorityTasksRemaining - 1).coerceAtLeast(0)
                 } else {
@@ -326,13 +352,25 @@ class HomeViewModel(
         )
         latestMoodInput = moodInput
 
-        val selectedPet = resolvePetEntry(petDeps.roster, input.preferences.selectedPetId)
+        val activePetId = petOfTheDayEngine.resolveActivePetId(
+            selectedPetId = input.preferences.selectedPetId,
+            petOfTheDayEnabled = input.preferences.petOfTheDayEnabled,
+            roster = petDeps.roster,
+            date = today,
+        )
+        val selectedPet = resolvePetEntry(petDeps.roster, activePetId)
+        val resolvedPetName = if (input.preferences.petOfTheDayEnabled && selectedPet != null) {
+            selectedPet.defaultName
+        } else {
+            resolvePetDisplayName(input.preferences.petName, selectedPet)
+        }
         val petEmotion = petDeps.moodEngine.deriveMood(moodInput, input.interaction.lastEvent)
+        val levelProgress = rewardsEngine.levelProgress(input.rewards.totalXp)
 
         return HomeUiState(
             greetingPeriod = greetingPeriodFor(timeProvider.currentTime()),
             today = today,
-            petName = resolvePetDisplayName(input.preferences.petName, selectedPet),
+            petName = resolvedPetName,
             selectedPetId = selectedPet?.id ?: input.preferences.selectedPetId,
             petSpecies = selectedPet?.species ?: DEFAULT_SPECIES,
             petRivAssetPath = selectedPet?.riveAssetPath,
@@ -348,6 +386,8 @@ class HomeViewModel(
             pendingRestWeekdayEffectiveDate = input.preferences.pendingRestWeekdayEffectiveDate,
             dayRecords = input.streak.records,
             progress = HomeProgress(completedCount = completedCount, totalCount = todayTasks.size),
+            level = levelProgress.level,
+            totalXp = levelProgress.totalXp,
             petPrompt = computePetPrompt(todayTasks = todayTasks, priorityTasks = highPriority),
             priorityTasks = highPriority.map { it.toHomeItem(categoriesById[it.categoryId], today) },
             categoryGroups = groupByCategory(remaining, input.categories, categoriesById, today),
@@ -440,6 +480,7 @@ class HomeViewModel(
                             categories = container.categoryRepository,
                             preferences = container.preferencesRepository,
                             streaks = container.streakRepository,
+                            rewards = container.rewardsRepository,
                         ),
                         timeProvider = container.timeProvider,
                         reminderScheduler = container.reminderScheduler,
@@ -448,6 +489,8 @@ class HomeViewModel(
                             moodEngine = container.petMoodEngine,
                             messageEngine = container.petMessageEngine,
                         ),
+                        petOfTheDayEngine = container.petOfTheDayEngine,
+                        rewardsEngine = container.rewardsEngine,
                     ) as T
                 }
             }

@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -54,12 +55,18 @@ private val ProgressBarHeight = 8.dp
 private val PetStageSize = 72.dp
 private val StreakIconSize = 18.dp
 
+@Immutable
+internal data class HomePetStageCallbacks(
+    val onPetTap: () -> Unit,
+    val onPetLongPress: () -> Unit,
+    val onStreakClick: () -> Unit = {},
+    val onRewardsClick: () -> Unit = {},
+)
+
 @Composable
 internal fun HomePetStageCard(
     uiState: HomeUiState,
-    onPetTap: () -> Unit,
-    onPetLongPress: () -> Unit,
-    onStreakClick: () -> Unit = {},
+    callbacks: HomePetStageCallbacks,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -76,15 +83,14 @@ internal fun HomePetStageCard(
             verticalArrangement = Arrangement.spacedBy(TaskBuddySpacing.Md),
         ) {
             HomeGreetingHeader(
-                greetingPeriod = uiState.greetingPeriod,
-                today = uiState.today,
-                streakDays = uiState.streakDays,
-                onStreakClick = onStreakClick,
+                uiState = uiState,
+                onStreakClick = callbacks.onStreakClick,
+                onRewardsClick = callbacks.onRewardsClick,
             )
             HomePetBubbleRow(
                 uiState = uiState,
-                onPetTap = onPetTap,
-                onPetLongPress = onPetLongPress,
+                onPetTap = callbacks.onPetTap,
+                onPetLongPress = callbacks.onPetLongPress,
             )
             if (uiState.progress.totalCount > 0) {
                 HomeProgressBar(progress = uiState.progress)
@@ -96,21 +102,20 @@ internal fun HomePetStageCard(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomeGreetingHeader(
-    greetingPeriod: HomeGreetingPeriod,
-    today: LocalDate,
-    streakDays: Int,
+    uiState: HomeUiState,
     onStreakClick: () -> Unit,
+    onRewardsClick: () -> Unit,
 ) {
-    val greeting = when (greetingPeriod) {
+    val greeting = when (uiState.greetingPeriod) {
         HomeGreetingPeriod.MORNING -> stringResource(R.string.home_greeting_morning)
         HomeGreetingPeriod.AFTERNOON -> stringResource(R.string.home_greeting_afternoon)
         HomeGreetingPeriod.EVENING -> stringResource(R.string.home_greeting_evening)
     }
-    val dateLabel = remember(today) {
-        if (today == LocalDate.MIN) {
+    val dateLabel = remember(uiState.today) {
+        if (uiState.today == LocalDate.MIN) {
             ""
         } else {
-            today.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
+            uiState.today.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
         }
     }
 
@@ -134,7 +139,40 @@ private fun HomeGreetingHeader(
                 )
             }
         }
-        StreakChip(streakDays = streakDays, onClick = onStreakClick)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(TaskBuddySpacing.Sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            XpChip(level = uiState.level, totalXp = uiState.totalXp, onClick = onRewardsClick)
+            StreakChip(streakDays = uiState.streakDays, onClick = onStreakClick)
+        }
+    }
+}
+
+@Composable
+private fun XpChip(
+    level: Int,
+    totalXp: Int,
+    onClick: () -> Unit,
+) {
+    val label = stringResource(R.string.home_xp_chip_format, level, totalXp)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(TaskBuddyRadius.Small),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier
+            .sizeIn(minHeight = TaskBuddySpacing.TouchTargetMin)
+            .semantics { contentDescription = label },
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(
+                horizontal = TaskBuddySpacing.Md,
+                vertical = TaskBuddySpacing.Sm,
+            ),
+        )
     }
 }
 

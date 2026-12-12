@@ -23,6 +23,7 @@ data class UserPreferences(
     val dayStartHour: Int = 0,
     val reduceMotion: Boolean = false,
     val quietPet: Boolean = false,
+    val petOfTheDayEnabled: Boolean = false,
     val onboardingCompleted: Boolean = false,
 ) {
     companion object {

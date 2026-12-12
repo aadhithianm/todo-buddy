@@ -73,6 +73,7 @@ class PreferencesRepositoryTest {
                 dayStartHour = 4,
                 reduceMotion = true,
                 quietPet = true,
+                petOfTheDayEnabled = true,
             )
         }
 
@@ -93,6 +94,7 @@ class PreferencesRepositoryTest {
         assertEquals(4, updated.dayStartHour)
         assertEquals(true, updated.reduceMotion)
         assertEquals(true, updated.quietPet)
+        assertEquals(true, updated.petOfTheDayEnabled)
 
         repository.update { it.copy(themeSeedColor = null, wallpaperUri = null) }
         val cleared = repository.preferences.first()

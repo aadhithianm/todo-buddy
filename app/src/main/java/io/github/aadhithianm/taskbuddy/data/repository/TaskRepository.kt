@@ -1,18 +1,24 @@
 package io.github.aadhithianm.taskbuddy.data.repository
 
 import io.github.aadhithianm.taskbuddy.core.time.TimeProvider
+import io.github.aadhithianm.taskbuddy.data.local.dao.SubtaskDao
 import io.github.aadhithianm.taskbuddy.data.local.dao.TaskDao
+import io.github.aadhithianm.taskbuddy.data.local.entity.RepeatRule
+import io.github.aadhithianm.taskbuddy.data.local.entity.SubtaskEntity
 import io.github.aadhithianm.taskbuddy.data.local.entity.Task
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import java.time.LocalDate
 
+@Suppress("TooManyFunctions")
 class TaskRepository(
     private val taskDao: TaskDao,
     private val timeProvider: TimeProvider,
     private val onTasksChanged: suspend () -> Unit = {},
+    private val subtaskDao: SubtaskDao? = null,
 ) {
     private val _lastDeletedTask = MutableStateFlow<Task?>(null)
     val lastDeletedTask: StateFlow<Task?> = _lastDeletedTask.asStateFlow()
@@ -58,8 +64,69 @@ class TaskRepository(
         val nextDone = !existing.isDone
         val doneAt = if (nextDone) timeProvider.now() else null
         taskDao.setDone(id = taskId, isDone = nextDone, doneAt = doneAt)
+        if (nextDone) {
+            spawnNextRepeatOccurrence(existing)
+        }
         onTasksChanged()
         return true
+    }
+
+    fun observeSubtasks(taskId: Long): Flow<List<SubtaskEntity>> =
+        subtaskDao?.observeByTaskId(taskId) ?: emptyFlow()
+
+    suspend fun addSubtask(taskId: Long, title: String): Long {
+        val dao = requireNotNull(subtaskDao) { "SubtaskDao is not configured" }
+        val trimmedTitle = title.trim()
+        require(trimmedTitle.isNotEmpty()) { "Subtask title must not be blank" }
+        val nextOrder = (dao.getByTaskId(taskId).maxOfOrNull { it.sortOrder } ?: -1) + 1
+        val id = dao.insert(
+            SubtaskEntity(
+                taskId = taskId,
+                title = trimmedTitle,
+                isDone = false,
+                sortOrder = nextOrder,
+            ),
+        )
+        onTasksChanged()
+        return id
+    }
+
+    suspend fun toggleSubtask(subtaskId: Long): Boolean {
+        val dao = requireNotNull(subtaskDao) { "SubtaskDao is not configured" }
+        val existing = dao.getById(subtaskId) ?: return false
+        dao.setDone(id = subtaskId, isDone = !existing.isDone)
+        onTasksChanged()
+        return true
+    }
+
+    suspend fun deleteSubtask(subtaskId: Long): Boolean {
+        val dao = requireNotNull(subtaskDao) { "SubtaskDao is not configured" }
+        val deleted = dao.deleteById(subtaskId) > 0
+        if (deleted) {
+            onTasksChanged()
+        }
+        return deleted
+    }
+
+    private suspend fun spawnNextRepeatOccurrence(completedTask: Task) {
+        val rule = RepeatRule.fromStorage(completedTask.repeatRule)
+        if (rule == RepeatRule.NONE) return
+        val baseDate = completedTask.dueDate ?: timeProvider.today()
+        val nextDueDate = rule.nextDueDate(baseDate) ?: return
+        taskDao.insert(
+            Task(
+                title = completedTask.title,
+                notes = completedTask.notes,
+                categoryId = completedTask.categoryId,
+                priority = completedTask.priority,
+                dueDate = nextDueDate,
+                dueTime = completedTask.dueTime,
+                isDone = false,
+                doneAt = null,
+                createdAt = timeProvider.now(),
+                repeatRule = rule.toStorageValue(),
+            ),
+        )
     }
 
     suspend fun deleteTask(taskId: Long): Task? {

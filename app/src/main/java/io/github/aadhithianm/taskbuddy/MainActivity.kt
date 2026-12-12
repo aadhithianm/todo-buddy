@@ -58,8 +58,12 @@ import io.github.aadhithianm.taskbuddy.feature.home.HomeViewModel
 import io.github.aadhithianm.taskbuddy.feature.onboarding.OnboardingRoute
 import io.github.aadhithianm.taskbuddy.feature.pet.PetRoomRoute
 import io.github.aadhithianm.taskbuddy.feature.pet.PetRoomViewModel
+import io.github.aadhithianm.taskbuddy.feature.rewards.RewardsRoute
+import io.github.aadhithianm.taskbuddy.feature.rewards.RewardsViewModel
 import io.github.aadhithianm.taskbuddy.feature.settings.SettingsRoute
 import io.github.aadhithianm.taskbuddy.feature.settings.SettingsViewModel
+import io.github.aadhithianm.taskbuddy.feature.stats.StatsRoute
+import io.github.aadhithianm.taskbuddy.feature.stats.StatsViewModel
 import io.github.aadhithianm.taskbuddy.feature.tasks.CategoriesRoute
 import io.github.aadhithianm.taskbuddy.feature.tasks.CategoriesViewModel
 import io.github.aadhithianm.taskbuddy.feature.tasks.TaskDraft
@@ -75,6 +79,8 @@ import kotlinx.coroutines.launch
 
 private const val ROUTE_CATEGORIES = "categories"
 private const val ROUTE_THEMES = "themes"
+private const val ROUTE_REWARDS = "rewards"
+private const val ROUTE_STATS = "stats"
 
 private enum class TopLevelDestination(
     val route: String,
@@ -150,7 +156,10 @@ private fun TaskBuddyShell(container: AppContainer) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = currentRoute != ROUTE_CATEGORIES && currentRoute != ROUTE_THEMES
+    val showBottomBar = currentRoute != ROUTE_CATEGORIES &&
+        currentRoute != ROUTE_THEMES &&
+        currentRoute != ROUTE_REWARDS &&
+        currentRoute != ROUTE_STATS
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -214,7 +223,10 @@ private fun TaskBuddyNavHost(
         modifier = modifier,
     ) {
         composable(TopLevelDestination.HOME.route) {
-            HomeDestination(container = container)
+            HomeDestination(
+                container = container,
+                onOpenRewards = { navController.navigate(ROUTE_REWARDS) },
+            )
         }
         composable(TopLevelDestination.TASKS.route) {
             TasksDestination(
@@ -244,18 +256,36 @@ private fun TaskBuddyNavHost(
             SettingsRoute(
                 viewModel = settingsViewModel,
                 onOpenThemes = { navController.navigate(ROUTE_THEMES) },
+                onOpenRewards = { navController.navigate(ROUTE_REWARDS) },
+                onOpenStats = { navController.navigate(ROUTE_STATS) },
             )
         }
-        composable(ROUTE_THEMES) {
-            val context = LocalContext.current
-            val themeViewModel: ThemeViewModel = viewModel(
-                factory = ThemeViewModel.factory(container, context),
-            )
-            ThemeRoute(
-                viewModel = themeViewModel,
-                onBack = { navController.popBackStack() },
-            )
-        }
+        secondaryNavRoutes(navController = navController, container = container)
+    }
+}
+
+private fun androidx.navigation.NavGraphBuilder.secondaryNavRoutes(
+    navController: NavHostController,
+    container: AppContainer,
+) {
+    composable(ROUTE_REWARDS) {
+        val rewardsViewModel: RewardsViewModel = viewModel(
+            factory = RewardsViewModel.factory(container),
+        )
+        RewardsRoute(viewModel = rewardsViewModel, onBack = { navController.popBackStack() })
+    }
+    composable(ROUTE_STATS) {
+        val statsViewModel: StatsViewModel = viewModel(
+            factory = StatsViewModel.factory(container),
+        )
+        StatsRoute(viewModel = statsViewModel, onBack = { navController.popBackStack() })
+    }
+    composable(ROUTE_THEMES) {
+        val context = LocalContext.current
+        val themeViewModel: ThemeViewModel = viewModel(
+            factory = ThemeViewModel.factory(container, context),
+        )
+        ThemeRoute(viewModel = themeViewModel, onBack = { navController.popBackStack() })
     }
 }
 
@@ -282,7 +312,10 @@ private fun TasksDestination(
 }
 
 @Composable
-private fun HomeDestination(container: AppContainer) {
+private fun HomeDestination(
+    container: AppContainer,
+    onOpenRewards: () -> Unit,
+) {
     val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory(container))
     val categories by remember(container) { container.categoryRepository.observeActiveCategories() }
         .collectAsStateWithLifecycle(initialValue = emptyList())
@@ -300,31 +333,66 @@ private fun HomeDestination(container: AppContainer) {
             }
         },
         onAddTaskClick = { editorState = HomeEditorState(isOpen = true, editingTask = null) },
+        onRewardsClick = onOpenRewards,
     )
 
     if (editorState.isOpen) {
-        TaskEditorSheet(
-            initialTask = editorState.editingTask,
+        HomeEditorModal(
+            container = container,
+            editingTask = editorState.editingTask,
             categories = categories,
-            today = container.timeProvider.today(),
-            callbacks = TaskEditorCallbacks(
-                onDismiss = { editorState = HomeEditorState() },
-                onSave = { draft ->
-                    val existing = editorState.editingTask
-                    editorState = HomeEditorState()
-                    coroutineScope.launch { saveTaskFromHome(container, existing, draft) }
-                },
-                onDelete = { taskId ->
-                    editorState = HomeEditorState()
-                    coroutineScope.launch {
-                        container.taskRepository.deleteTask(taskId)
-                        container.reminderScheduler.cancelTaskReminder(taskId)
-                        container.streakRepository.refreshTodayProgress()
-                    }
-                },
-            ),
+            onDismiss = { editorState = HomeEditorState() },
         )
     }
+}
+
+@Composable
+private fun HomeEditorModal(
+    container: AppContainer,
+    editingTask: Task?,
+    categories: List<io.github.aadhithianm.taskbuddy.data.local.entity.Category>,
+    onDismiss: () -> Unit,
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val subtasks by remember(editingTask?.id) {
+        if (editingTask != null) {
+            container.taskRepository.observeSubtasks(editingTask.id)
+        } else {
+            kotlinx.coroutines.flow.flowOf(emptyList())
+        }
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    TaskEditorSheet(
+        initialTask = editingTask,
+        categories = categories,
+        today = container.timeProvider.today(),
+        subtasks = subtasks,
+        callbacks = TaskEditorCallbacks(
+            onDismiss = onDismiss,
+            onSave = { draft ->
+                onDismiss()
+                coroutineScope.launch { saveTaskFromHome(container, editingTask, draft) }
+            },
+            onDelete = { taskId ->
+                onDismiss()
+                coroutineScope.launch {
+                    container.taskRepository.deleteTask(taskId)
+                    container.reminderScheduler.cancelTaskReminder(taskId)
+                    container.streakRepository.refreshTodayProgress()
+                }
+            },
+            onAddSubtask = { step ->
+                editingTask?.let { task ->
+                    coroutineScope.launch { container.taskRepository.addSubtask(task.id, step) }
+                }
+            },
+            onToggleSubtask = { subtaskId ->
+                coroutineScope.launch { container.taskRepository.toggleSubtask(subtaskId) }
+            },
+            onDeleteSubtask = { subtaskId ->
+                coroutineScope.launch { container.taskRepository.deleteSubtask(subtaskId) }
+            },
+        ),
+    )
 }
 
 private suspend fun saveTaskFromHome(
@@ -343,8 +411,14 @@ private suspend fun saveTaskFromHome(
                 priority = draft.priority,
                 dueDate = draft.dueDate,
                 dueTime = draft.dueTime,
+                repeatRule = draft.repeatRule.toStorageValue(),
             ),
         )
+        draft.pendingSubtasks.forEach { step ->
+            if (step.isNotBlank()) {
+                container.taskRepository.addSubtask(createdId, step)
+            }
+        }
         container.taskRepository.getTaskById(createdId)?.let { created ->
             container.reminderScheduler.scheduleTaskReminder(created)
         }
@@ -356,6 +430,7 @@ private suspend fun saveTaskFromHome(
             priority = draft.priority,
             dueDate = draft.dueDate,
             dueTime = draft.dueTime,
+            repeatRule = draft.repeatRule.toStorageValue(),
         )
         container.taskRepository.updateTask(updated)
         container.reminderScheduler.scheduleTaskReminder(updated)

@@ -56,6 +56,8 @@ import io.github.aadhithianm.taskbuddy.core.designsystem.TaskBuddyRadius
 import io.github.aadhithianm.taskbuddy.core.designsystem.TaskBuddySpacing
 import io.github.aadhithianm.taskbuddy.core.designsystem.components.PriorityBadge
 import io.github.aadhithianm.taskbuddy.data.local.entity.Category
+import io.github.aadhithianm.taskbuddy.data.local.entity.RepeatRule
+import io.github.aadhithianm.taskbuddy.data.local.entity.SubtaskEntity
 import io.github.aadhithianm.taskbuddy.data.local.entity.Task
 import io.github.aadhithianm.taskbuddy.data.local.entity.TaskPriority
 import java.time.LocalDate
@@ -73,6 +75,9 @@ data class TaskEditorCallbacks(
     val onDismiss: () -> Unit,
     val onSave: (TaskDraft) -> Unit,
     val onDelete: ((Long) -> Unit)? = null,
+    val onAddSubtask: (String) -> Unit = {},
+    val onToggleSubtask: (Long) -> Unit = {},
+    val onDeleteSubtask: (Long) -> Unit = {},
 )
 
 private data class DueScheduleState(
@@ -82,6 +87,7 @@ private data class DueScheduleState(
     val onOpenDatePicker: () -> Unit,
     val onOpenTimePicker: () -> Unit,
     val onClearTime: () -> Unit,
+    val subtasks: List<SubtaskEntity> = emptyList(),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,6 +97,7 @@ fun TaskEditorSheet(
     categories: List<Category>,
     today: LocalDate,
     callbacks: TaskEditorCallbacks,
+    subtasks: List<SubtaskEntity> = emptyList(),
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var dueDate by remember(initialTask?.id) { mutableStateOf(initialTask?.dueDate) }
@@ -108,6 +115,7 @@ fun TaskEditorSheet(
         onOpenDatePicker = { showDatePicker = true },
         onOpenTimePicker = { showTimePicker = true },
         onClearTime = { dueTime = null },
+        subtasks = subtasks,
     )
 
     ModalBottomSheet(
@@ -166,6 +174,10 @@ private fun TaskEditorFormContent(
     var priority by rememberSaveable(initialTask?.id) {
         mutableStateOf(initialTask?.priority ?: TaskPriority.MEDIUM)
     }
+    var repeatRule by rememberSaveable(initialTask?.id) {
+        mutableStateOf(RepeatRule.fromStorage(initialTask?.repeatRule))
+    }
+    var pendingSubtasks by remember(initialTask?.id) { mutableStateOf<List<String>>(emptyList()) }
     var showTitleError by rememberSaveable(initialTask?.id) { mutableStateOf(false) }
 
     Column(
@@ -178,45 +190,51 @@ private fun TaskEditorFormContent(
             .imePadding(),
         verticalArrangement = Arrangement.spacedBy(TaskBuddySpacing.Lg),
     ) {
-        Text(
-            text = stringResource(if (initialTask == null) R.string.editor_title_new else R.string.editor_title_edit),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        TaskEditorHeader(isEditing = initialTask != null)
         TaskTitleAndNotesFields(
-            title = title,
-            notes = notes,
-            showTitleError = showTitleError,
-            onTitleChange = {
-                title = it
-                if (showTitleError && it.isNotBlank()) showTitleError = false
-            },
+            title, notes, showTitleError,
+            onTitleChange = { title = it; if (showTitleError && it.isNotBlank()) showTitleError = false },
             onNotesChange = { notes = it },
         )
         PriorityPickerSection(selected = priority, onSelect = { priority = it })
-        CategoryPickerSection(categories = categories, selectedCategoryId = categoryId, onSelect = { categoryId = it })
+        CategoryPickerSection(categories, categoryId, onSelect = { categoryId = it })
         TaskEditorScheduleSection(today = today, scheduleState = scheduleState)
+        RepeatRulePickerSection(selected = repeatRule, onSelect = { repeatRule = it })
+        SubtasksEditorSection(
+            state = SubtasksEditorState(
+                isEditing = initialTask != null,
+                subtasks = scheduleState.subtasks,
+                pendingSubtasks = pendingSubtasks,
+                onAddSubtask = { step ->
+                    if (initialTask != null) callbacks.onAddSubtask(step) else pendingSubtasks += step
+                },
+                onToggleSubtask = callbacks.onToggleSubtask,
+                onDeleteSubtask = callbacks.onDeleteSubtask,
+                onDeletePending = { idx -> pendingSubtasks = pendingSubtasks.filterIndexed { i, _ -> i != idx } },
+            ),
+        )
         EditorActionRow(
             isEditing = initialTask != null,
-            onDelete = { initialTask?.let { task -> callbacks.onDelete?.invoke(task.id) } },
+            onDelete = { initialTask?.let { callbacks.onDelete?.invoke(it.id) } },
             onSave = {
-                if (title.isBlank()) {
-                    showTitleError = true
-                } else {
-                    callbacks.onSave(
-                        TaskDraft(
-                            title = title,
-                            notes = notes,
-                            categoryId = categoryId,
-                            priority = priority,
-                            dueDate = scheduleState.dueDate,
-                            dueTime = scheduleState.dueTime,
-                        ),
-                    )
-                }
+                if (title.isBlank()) showTitleError = true else callbacks.onSave(
+                    TaskDraft(
+                        title, notes, categoryId, priority,
+                        scheduleState.dueDate, scheduleState.dueTime, repeatRule, pendingSubtasks,
+                    ),
+                )
             },
         )
     }
+}
+
+@Composable
+private fun TaskEditorHeader(isEditing: Boolean) {
+    Text(
+        text = stringResource(if (isEditing) R.string.editor_title_edit else R.string.editor_title_new),
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
 }
 
 @Composable

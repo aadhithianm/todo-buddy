@@ -6,18 +6,25 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.aadhithianm.taskbuddy.AppContainer
 import io.github.aadhithianm.taskbuddy.data.repository.PreferencesRepository
+import io.github.aadhithianm.taskbuddy.data.repository.RewardsRepository
+import io.github.aadhithianm.taskbuddy.data.repository.RewardsState
 import io.github.aadhithianm.taskbuddy.data.repository.UserPreferences
+import io.github.aadhithianm.taskbuddy.engine.PetAccessory
 import io.github.aadhithianm.taskbuddy.engine.PetEmotion
 import io.github.aadhithianm.taskbuddy.engine.PetEvent
 import io.github.aadhithianm.taskbuddy.engine.PetMessageEngine
 import io.github.aadhithianm.taskbuddy.engine.PetMoodEngine
 import io.github.aadhithianm.taskbuddy.engine.PetMoodInput
+import io.github.aadhithianm.taskbuddy.engine.PetOfTheDayEngine
 import io.github.aadhithianm.taskbuddy.engine.PetPersonality
 import io.github.aadhithianm.taskbuddy.engine.PetRosterEntry
+import io.github.aadhithianm.taskbuddy.engine.RewardsEngine
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -30,6 +37,9 @@ data class PetRoomUiState(
     val selectedPet: PetRosterEntry? = null,
     val petName: String = UserPreferences.DEFAULT_PET_NAME,
     val quietPet: Boolean = false,
+    val petOfTheDayEnabled: Boolean = false,
+    val unlockedAccessories: List<PetAccessory> = emptyList(),
+    val equippedAccessoryId: String? = null,
     val emotion: PetEmotion = PetEmotion.IDLE,
     val bubbleMessage: String? = null,
     val reactionSignal: PetReactionSignal? = null,
@@ -42,29 +52,58 @@ private data class PetInteractionState(
     val nextReactionId: Long = 1L,
 )
 
+data class PetRoomP1Config(
+    val rewardsRepository: RewardsRepository? = null,
+    val petOfTheDayEngine: PetOfTheDayEngine? = null,
+    val rewardsEngine: RewardsEngine = RewardsEngine(),
+)
+
 class PetRoomViewModel(
     private val preferencesRepository: PreferencesRepository,
     private val petRoster: List<PetRosterEntry>,
     private val petMoodEngine: PetMoodEngine,
     private val petMessageEngine: PetMessageEngine,
+    private val p1Config: PetRoomP1Config = PetRoomP1Config(),
 ) : ViewModel() {
+
+    private val rewardsRepository = p1Config.rewardsRepository
+    private val petOfTheDayEngine = p1Config.petOfTheDayEngine
+    private val rewardsEngine = p1Config.rewardsEngine
 
     private val interactionState = MutableStateFlow(PetInteractionState())
     private var latestPrefs: UserPreferences = UserPreferences()
+    private val rewardsStateFlow: Flow<RewardsState> =
+        rewardsRepository?.state ?: flowOf(RewardsState())
 
     val uiState: StateFlow<PetRoomUiState> = combine(
         preferencesRepository.preferences,
         interactionState,
-    ) { prefs, interaction ->
+        rewardsStateFlow,
+    ) { prefs, interaction, rewards ->
         latestPrefs = prefs
-        val selected = resolvePetEntry(petRoster, prefs.selectedPetId)
-        val resolvedName = resolvePetDisplayName(prefs.petName, selected)
+        val activePetId = petOfTheDayEngine?.resolveActivePetId(
+            selectedPetId = prefs.selectedPetId,
+            petOfTheDayEnabled = prefs.petOfTheDayEnabled,
+            roster = petRoster,
+        ) ?: prefs.selectedPetId
+        val selected = resolvePetEntry(petRoster, activePetId)
+        val resolvedName = if (prefs.petOfTheDayEnabled && selected != null) {
+            selected.defaultName
+        } else {
+            resolvePetDisplayName(prefs.petName, selected)
+        }
         val baseEmotion = petMoodEngine.deriveMood(PetMoodInput(), PetEvent.AppOpened)
+        val unlockedAccessories = rewardsEngine.allAccessories().filter {
+            it.id in rewards.unlockedAccessories
+        }
         PetRoomUiState(
             roster = petRoster,
             selectedPet = selected,
             petName = resolvedName,
             quietPet = prefs.quietPet,
+            petOfTheDayEnabled = prefs.petOfTheDayEnabled,
+            unlockedAccessories = unlockedAccessories,
+            equippedAccessoryId = rewards.equippedAccessoryId,
             emotion = interaction.emotionOverride ?: baseEmotion,
             bubbleMessage = if (prefs.quietPet) null else interaction.bubbleMessage,
             reactionSignal = interaction.reactionSignal,
@@ -125,6 +164,21 @@ class PetRoomViewModel(
         }
     }
 
+    fun setPetOfTheDay(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.update { prefs ->
+                prefs.copy(petOfTheDayEnabled = enabled)
+            }
+        }
+    }
+
+    fun equipAccessory(accessoryId: String?) {
+        val repo = rewardsRepository ?: return
+        viewModelScope.launch {
+            repo.equipAccessory(accessoryId)
+        }
+    }
+
     fun onPetTapped() {
         triggerPetReaction(PetEvent.PetTapped, PetReactionType.TAP)
     }
@@ -169,6 +223,11 @@ class PetRoomViewModel(
                         petRoster = container.petRoster,
                         petMoodEngine = container.petMoodEngine,
                         petMessageEngine = container.petMessageEngine,
+                        p1Config = PetRoomP1Config(
+                            rewardsRepository = container.rewardsRepository,
+                            petOfTheDayEngine = container.petOfTheDayEngine,
+                            rewardsEngine = container.rewardsEngine,
+                        ),
                     ) as T
                 }
             }

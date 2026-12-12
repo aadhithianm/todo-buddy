@@ -85,6 +85,7 @@ class PreferencesRepository(
             prefs[KEY_DAY_START_HOUR] = next.dayStartHour
             prefs[KEY_REDUCE_MOTION] = next.reduceMotion
             prefs[KEY_QUIET_PET] = next.quietPet
+            prefs[KEY_PET_OF_THE_DAY_ENABLED] = next.petOfTheDayEnabled
             prefs[KEY_ONBOARDING_COMPLETED] = next.onboardingCompleted
         }
         onPreferencesChanged()
@@ -120,6 +121,7 @@ class PreferencesRepository(
         dayStartHour = prefs[KEY_DAY_START_HOUR] ?: 0,
         reduceMotion = prefs[KEY_REDUCE_MOTION] ?: false,
         quietPet = prefs[KEY_QUIET_PET] ?: false,
+        petOfTheDayEnabled = prefs[KEY_PET_OF_THE_DAY_ENABLED] ?: false,
         onboardingCompleted = prefs[KEY_ONBOARDING_COMPLETED] ?: false,
     )
 
@@ -156,6 +158,7 @@ class PreferencesRepository(
         val KEY_DAY_START_HOUR = intPreferencesKey("day_start_hour")
         val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val KEY_QUIET_PET = booleanPreferencesKey("quiet_pet")
+        val KEY_PET_OF_THE_DAY_ENABLED = booleanPreferencesKey("pet_of_the_day_enabled")
         val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 }

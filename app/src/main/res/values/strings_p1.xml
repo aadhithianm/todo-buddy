@@ -1,0 +1,48 @@
+<resources>
+    <string name="repeat_label">Repeat</string>
+    <string name="repeat_none">Does not repeat</string>
+    <string name="repeat_daily">Daily</string>
+    <string name="repeat_weekdays">Weekdays</string>
+    <string name="repeat_weekly">Weekly</string>
+    <string name="repeat_monthly">Monthly</string>
+
+    <string name="subtasks_label">Subtasks</string>
+    <string name="subtask_add_hint">Add a step…</string>
+    <string name="subtask_add_cd">Add subtask</string>
+    <string name="subtask_delete_cd">Delete subtask</string>
+    <string name="subtasks_progress_format">%1$d/%2$d steps</string>
+
+    <string name="pet_of_the_day_title">Pet of the day</string>
+    <string name="pet_of_the_day_subtitle">Rotate your active companion automatically each day</string>
+    <string name="pet_accessories_title">Pet accessories</string>
+    <string name="pet_accessory_none">No accessory</string>
+    <string name="pet_accessory_locked">Locked</string>
+    <string name="pet_accessory_equipped">Equipped</string>
+
+    <string name="rewards_title">Rewards &amp; Collections</string>
+    <string name="rewards_level_format">Level %1$d</string>
+    <string name="rewards_xp_progress_format">%1$d / %2$d XP to next level</string>
+    <string name="rewards_total_xp_format">%1$d total XP</string>
+    <string name="rewards_accessories_section">Collectible accessories</string>
+    <string name="rewards_achievements_section">Achievements</string>
+    <string name="rewards_unlocked_label">Unlocked</string>
+    <string name="rewards_xp_bonus_format">+%1$d XP</string>
+    <string name="rewards_equip">Equip</string>
+    <string name="rewards_unequip">Unequip</string>
+    <string name="rewards_unlock_level_format">Unlocks at Level %1$d</string>
+    <string name="rewards_unlock_achievement_format">Unlocks with %1$s</string>
+    <string name="rewards_back_cd">Navigate back</string>
+
+    <string name="stats_title">Progress &amp; Stats</string>
+    <string name="stats_tasks_completed">Tasks completed</string>
+    <string name="stats_high_priority_done">High priority done</string>
+    <string name="stats_water_goal_days">Water goal days</string>
+    <string name="stats_weekly_rate">7-day completion</string>
+    <string name="stats_percent_format">%1$d%%</string>
+
+    <string name="settings_rewards_title">Rewards &amp; Collections</string>
+    <string name="settings_rewards_subtitle">Level, XP, achievements, and pet accessories</string>
+    <string name="settings_stats_title">Progress &amp; Stats</string>
+    <string name="settings_stats_subtitle">Streak calendar and weekly task completion</string>
+    <string name="home_xp_chip_format">Lv %1$d • %2$d XP</string>
+</resources>

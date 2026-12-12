@@ -112,14 +112,26 @@ fun TasksRoute(
     )
 
     if (uiState.isEditorOpen) {
+        val editingTask = uiState.editingTask
+        val subtasks by remember(editingTask?.id) {
+            if (editingTask != null) {
+                viewModel.observeSubtasks(editingTask.id)
+            } else {
+                kotlinx.coroutines.flow.flowOf(emptyList())
+            }
+        }.collectAsStateWithLifecycle(initialValue = emptyList())
         TaskEditorSheet(
-            initialTask = uiState.editingTask,
+            initialTask = editingTask,
             categories = uiState.categories,
             today = today,
+            subtasks = subtasks,
             callbacks = TaskEditorCallbacks(
                 onDismiss = viewModel::closeEditor,
                 onSave = viewModel::saveTask,
                 onDelete = viewModel::deleteTask,
+                onAddSubtask = { step -> editingTask?.let { viewModel.addSubtask(it.id, step) } },
+                onToggleSubtask = viewModel::toggleSubtask,
+                onDeleteSubtask = viewModel::deleteSubtask,
             ),
         )
     }

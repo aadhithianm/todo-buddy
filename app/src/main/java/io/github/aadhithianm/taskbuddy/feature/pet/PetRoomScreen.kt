@@ -64,6 +64,8 @@ data class PetRoomActions(
     val onSelectPet: (String) -> Unit,
     val onRenamePet: (String) -> Unit,
     val onSetQuietPet: (Boolean) -> Unit,
+    val onSetPetOfTheDay: (Boolean) -> Unit = {},
+    val onEquipAccessory: (String?) -> Unit = {},
     val onPetTap: () -> Unit,
     val onPetLongPress: () -> Unit,
 )
@@ -79,6 +81,8 @@ fun PetRoomRoute(
             onSelectPet = viewModel::selectPet,
             onRenamePet = viewModel::renamePet,
             onSetQuietPet = viewModel::setQuietPet,
+            onSetPetOfTheDay = viewModel::setPetOfTheDay,
+            onEquipAccessory = viewModel::equipAccessory,
             onPetTap = viewModel::onPetTapped,
             onPetLongPress = viewModel::onPetLongPressed,
         )
@@ -153,8 +157,14 @@ private fun PetRoomGrid(
                 onClick = { actions.onSelectPet(entry.id) },
             )
         }
+        item(span = StaggeredGridItemSpan.FullLine, key = "accessories") {
+            PetAccessoriesCard(uiState.unlockedAccessories, uiState.equippedAccessoryId, actions.onEquipAccessory)
+        }
         item(span = StaggeredGridItemSpan.FullLine, key = "rename") {
             PetRenameCard(currentName = uiState.petName, onSaveName = actions.onRenamePet)
+        }
+        item(span = StaggeredGridItemSpan.FullLine, key = "pet_of_the_day") {
+            PetOfTheDayCard(enabled = uiState.petOfTheDayEnabled, onEnabledChange = actions.onSetPetOfTheDay)
         }
         item(span = StaggeredGridItemSpan.FullLine, key = "quiet") {
             QuietPetCard(quietPet = uiState.quietPet, onQuietPetChange = actions.onSetQuietPet)

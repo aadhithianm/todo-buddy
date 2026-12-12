@@ -73,6 +73,7 @@ data class HomeActions(
     val onPetTap: () -> Unit = {},
     val onPetLongPress: () -> Unit = {},
     val onStreakClick: () -> Unit = {},
+    val onRewardsClick: () -> Unit = {},
 )
 
 @Composable
@@ -80,10 +81,11 @@ fun HomeRoute(
     viewModel: HomeViewModel,
     onTaskClick: (Long) -> Unit,
     onAddTaskClick: () -> Unit,
+    onRewardsClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val actions = remember(viewModel, onTaskClick, onAddTaskClick) {
+    val actions = remember(viewModel, onTaskClick, onAddTaskClick, onRewardsClick) {
         HomeActions(
             onToggleTaskDone = viewModel::toggleTaskDone,
             onTaskClick = onTaskClick,
@@ -93,6 +95,7 @@ fun HomeRoute(
             onAddTaskClick = onAddTaskClick,
             onPetTap = viewModel::onPetTapped,
             onPetLongPress = viewModel::onPetLongPressed,
+            onRewardsClick = onRewardsClick,
         )
     }
     HomeScreen(
@@ -203,9 +206,12 @@ private fun HomeTaskList(
         item(key = "home_header_pet_stage") {
             HomePetStageCard(
                 uiState = uiState,
-                onPetTap = actions.onPetTap,
-                onPetLongPress = actions.onPetLongPress,
-                onStreakClick = actions.onStreakClick,
+                callbacks = HomePetStageCallbacks(
+                    onPetTap = actions.onPetTap,
+                    onPetLongPress = actions.onPetLongPress,
+                    onStreakClick = actions.onStreakClick,
+                    onRewardsClick = actions.onRewardsClick,
+                ),
             )
         }
         if (uiState.isEmpty) {

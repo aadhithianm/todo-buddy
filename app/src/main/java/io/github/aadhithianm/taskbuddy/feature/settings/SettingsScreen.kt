@@ -75,6 +75,8 @@ data class SettingsActions(
     val onRequestNotificationPermission: () -> Unit = {},
     val onOpenBatterySettings: () -> Unit = {},
     val onOpenThemes: () -> Unit = {},
+    val onOpenRewards: () -> Unit = {},
+    val onOpenStats: () -> Unit = {},
     val onExportBackup: () -> Unit = {},
     val onImportBackup: () -> Unit = {},
     val onConfirmImport: () -> Unit = {},
@@ -86,6 +88,8 @@ data class SettingsActions(
 fun SettingsRoute(
     viewModel: SettingsViewModel,
     onOpenThemes: () -> Unit = {},
+    onOpenRewards: () -> Unit = {},
+    onOpenStats: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -119,30 +123,17 @@ fun SettingsRoute(
         }
     }
 
-    val actions = remember(viewModel, context, onOpenThemes, exportLauncher, importLauncher) {
-        SettingsActions(
-            onSelectStreakMode = viewModel::setStreakMode,
-            onSelectRestWeekday = viewModel::selectRestWeekday,
-            onSetRemindersEnabled = viewModel::setRemindersEnabled,
-            onDecreaseCap = { viewModel.adjustDailyNotificationCap(-1) },
-            onIncreaseCap = { viewModel.adjustDailyNotificationCap(1) },
-            onSetQuietHours = viewModel::setQuietHours,
-            onSetQuietPet = viewModel::setQuietPet,
-            onSetReduceMotion = viewModel::setReduceMotion,
-            onRequestNotificationPermission = {
-                if (NotificationPermissionHelper.isPermissionRequired()) {
-                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
-            },
-            onOpenBatterySettings = { openBatterySettings(context) },
-            onOpenThemes = onOpenThemes,
-            onExportBackup = { exportLauncher.launch("taskbuddy-backup-${LocalDate.now()}.json") },
-            onImportBackup = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
-            onConfirmImport = { viewModel.onBackupEvent(SettingsBackupEvent.ConfirmImport) },
-            onDismissImportPreview = { viewModel.onBackupEvent(SettingsBackupEvent.DismissPreview) },
-            onDismissBackupMessage = { viewModel.onBackupEvent(SettingsBackupEvent.DismissMessage) },
-        )
-    }
+    val actions = rememberSettingsActions(
+        viewModel = viewModel,
+        navCallbacks = SettingsNavCallbacks(onOpenThemes, onOpenRewards, onOpenStats),
+        onRequestNotificationPermission = {
+            if (NotificationPermissionHelper.isPermissionRequired()) {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        },
+        onExportBackup = { exportLauncher.launch("taskbuddy-backup-${LocalDate.now()}.json") },
+        onImportBackup = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+    )
 
     SettingsScreen(uiState = uiState, hasNotificationPermission = hasPermission, actions = actions, modifier = modifier)
 }
@@ -216,6 +207,20 @@ private fun SettingsSectionsList(
             )
         }
         item(key = "settings_themes_section") { ThemesSettingsSection(onOpenThemes = actions.onOpenThemes) }
+        item(key = "settings_rewards_section") {
+            SettingsNavSection(
+                title = stringResource(R.string.settings_rewards_title),
+                subtitle = stringResource(R.string.settings_rewards_subtitle),
+                onClick = actions.onOpenRewards,
+            )
+        }
+        item(key = "settings_stats_section") {
+            SettingsNavSection(
+                title = stringResource(R.string.settings_stats_title),
+                subtitle = stringResource(R.string.settings_stats_subtitle),
+                onClick = actions.onOpenStats,
+            )
+        }
         item(key = "settings_streak_section") { StreakSettingsSection(uiState = uiState, actions = actions) }
         item(key = "settings_notifications_section") {
             NotificationsSettingsSection(
