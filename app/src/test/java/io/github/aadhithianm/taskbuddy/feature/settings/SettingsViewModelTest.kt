@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
@@ -62,6 +65,7 @@ class SettingsViewModelTest {
     private lateinit var reminderScheduler: ReminderScheduler
     private lateinit var backupRepository: BackupRepository
     private lateinit var testDispatcher: TestDispatcher
+    private lateinit var viewModelStore: ViewModelStore
 
     private val fixedInstant = Instant.parse("2026-12-11T10:00:00Z")
     private val timeProvider = TimeProvider(Clock.fixed(fixedInstant, ZoneOffset.UTC))
@@ -85,6 +89,7 @@ class SettingsViewModelTest {
     fun setUp() {
         testDispatcher = UnconfinedTestDispatcher()
         Dispatchers.setMain(testDispatcher)
+        viewModelStore = ViewModelStore()
         val context: Context = ApplicationProvider.getApplicationContext()
         WorkManagerTestInitHelper.initializeTestWorkManager(context, Configuration.Builder().build())
         val workManager = WorkManager.getInstance(context)
@@ -113,21 +118,28 @@ class SettingsViewModelTest {
 
     @After
     fun tearDown() {
+        viewModelStore.clear()
         database.close()
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(): SettingsViewModel = SettingsViewModel(
-        preferencesRepository = preferencesRepository,
-        streakRepository = streakRepository,
-        taskRepository = taskRepository,
-        habitRepository = habitRepository,
-        reminderScheduler = reminderScheduler,
-        backupRepository = backupRepository,
-    )
+    private fun createViewModel(): SettingsViewModel = ViewModelProvider(
+        viewModelStore,
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = SettingsViewModel(
+                preferencesRepository = preferencesRepository,
+                streakRepository = streakRepository,
+                taskRepository = taskRepository,
+                habitRepository = habitRepository,
+                reminderScheduler = reminderScheduler,
+                backupRepository = backupRepository,
+            ) as T
+        },
+    )[SettingsViewModel::class.java]
 
     @Test
-    fun `streak mode and rest weekday scheduling update preferences`() = runTest {
+    fun `streak mode and rest weekday scheduling update preferences`() = runTest(testDispatcher) {
         val viewModel = createViewModel()
         val collectJob = backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
 
@@ -147,7 +159,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `notification cap, quiet hours, quiet pet, and reduce motion update preferences`() = runTest {
+    fun `notification cap, quiet hours, quiet pet, and reduce motion update preferences`() = runTest(testDispatcher) {
         val viewModel = createViewModel()
         val collectJob = backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
 
@@ -179,7 +191,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `backup inspect shows preview and confirm restores data`() = runTest {
+    fun `backup inspect shows preview and confirm restores data`() = runTest(testDispatcher) {
         val viewModel = createViewModel()
         val collectJob = backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
 
