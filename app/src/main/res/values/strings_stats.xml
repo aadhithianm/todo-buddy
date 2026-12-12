@@ -1,0 +1,23 @@
+<resources>
+    <string name="stats_streak_title">Streak calendar</string>
+    <string name="stats_current_streak_label">Current streak</string>
+    <string name="stats_best_streak_label">Best streak</string>
+    <plurals name="stats_streak_days_value">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="stats_grace_ready">Grace day ready</string>
+    <string name="stats_grace_progress">Regaining grace: %1$d / 7 days</string>
+    <string name="stats_mode_strict">Strict mode — no grace day</string>
+    <string name="stats_mode_rest_day">Rest day: %1$s</string>
+    <string name="stats_mode_rest_pending">Rest day changes to %1$s on %2$s</string>
+    <string name="stats_view_week">Week</string>
+    <string name="stats_view_month">Month</string>
+    <string name="stats_status_completed">Done</string>
+    <string name="stats_status_graced">Graced</string>
+    <string name="stats_status_rested">Rested</string>
+    <string name="stats_status_broken">Missed</string>
+    <string name="stats_status_pending">Today</string>
+    <string name="a11y_stats_day_cell">%1$s: %2$s</string>
+    <string name="a11y_stats_day_empty">%1$s: No record</string>
+</resources>

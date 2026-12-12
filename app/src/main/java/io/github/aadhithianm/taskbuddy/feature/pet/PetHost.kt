@@ -90,6 +90,7 @@ fun PetHost(
             .sizeIn(minWidth = TaskBuddySpacing.TouchTargetMin, minHeight = TaskBuddySpacing.TouchTargetMin)
             .size(size)
             .combinedClickable(
+                role = Role.Button,
                 onClickLabel = stringResource(R.string.a11y_pet_tap_action),
                 onLongClickLabel = stringResource(R.string.a11y_pet_long_press_action),
                 onClick = onTap,
@@ -99,7 +100,6 @@ fun PetHost(
                 },
             )
             .semantics {
-                role = Role.Button
                 contentDescription = a11yDescription
             },
         contentAlignment = Alignment.Center,

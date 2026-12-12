@@ -3,7 +3,6 @@ package io.github.aadhithianm.taskbuddy.engine
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalTime
 import java.time.ZoneId
 
 class PetMoodEngine(
@@ -51,7 +50,7 @@ class PetMoodEngine(
 
     private fun deriveFromInput(input: PetMoodInput): PetEmotion {
         val now = clock.instant()
-        val hour = LocalTime.ofInstant(now, zoneId).hour
+        val hour = now.atZone(zoneId).hour
 
         return when {
             isSleepy(input, now, hour) -> PetEmotion.SLEEPY

@@ -4,14 +4,21 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.aadhithianm.taskbuddy.core.time.TimeProvider
 import io.github.aadhithianm.taskbuddy.data.local.TaskBuddyDatabase
+import io.github.aadhithianm.taskbuddy.data.local.entity.DayRecord
+import io.github.aadhithianm.taskbuddy.data.local.entity.DayStatus
+import io.github.aadhithianm.taskbuddy.data.local.entity.StreakState
 import io.github.aadhithianm.taskbuddy.data.local.entity.TaskPriority
 import io.github.aadhithianm.taskbuddy.data.repository.CategoryRepository
 import io.github.aadhithianm.taskbuddy.data.repository.NewTaskInput
 import io.github.aadhithianm.taskbuddy.data.repository.PreferencesRepository
+import io.github.aadhithianm.taskbuddy.data.repository.StreakRepository
 import io.github.aadhithianm.taskbuddy.data.repository.TaskRepository
 import io.github.aadhithianm.taskbuddy.engine.PetEmotion
 import io.github.aadhithianm.taskbuddy.engine.PetEvent
@@ -20,6 +27,7 @@ import io.github.aadhithianm.taskbuddy.engine.PetMessageKey
 import io.github.aadhithianm.taskbuddy.engine.PetMoodEngine
 import io.github.aadhithianm.taskbuddy.engine.PetPersonality
 import io.github.aadhithianm.taskbuddy.engine.PetRosterEntry
+import io.github.aadhithianm.taskbuddy.engine.StreakEngine
 import io.github.aadhithianm.taskbuddy.feature.pet.PetDependencies
 import io.github.aadhithianm.taskbuddy.feature.pet.PetReactionType
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +68,9 @@ class HomeViewModelTest {
     private lateinit var taskRepository: TaskRepository
     private lateinit var categoryRepository: CategoryRepository
     private lateinit var preferencesRepository: PreferencesRepository
+    private lateinit var streakRepository: StreakRepository
     private lateinit var testDispatcher: TestDispatcher
+    private lateinit var viewModelStore: ViewModelStore
 
     private val fixedInstant = Instant.parse("2026-12-11T09:30:00Z")
     private val fixedToday = LocalDate.of(2026, 12, 11)
@@ -85,6 +95,7 @@ class HomeViewModelTest {
     fun setUp() {
         testDispatcher = UnconfinedTestDispatcher()
         Dispatchers.setMain(testDispatcher)
+        viewModelStore = ViewModelStore()
         val context: Context = ApplicationProvider.getApplicationContext()
         database = Room.inMemoryDatabaseBuilder(context, TaskBuddyDatabase::class.java)
             .allowMainThreadQueries()
@@ -92,20 +103,35 @@ class HomeViewModelTest {
         taskRepository = TaskRepository(database.taskDao(), timeProvider)
         categoryRepository = CategoryRepository(database.categoryDao())
         preferencesRepository = PreferencesRepository(InMemoryPreferencesDataStore())
+        streakRepository = StreakRepository(
+            database = database,
+            preferencesRepository = preferencesRepository,
+            streakEngine = StreakEngine(clock = timeProvider.clock, zoneId = timeProvider.zone()),
+        )
     }
 
     @After
     fun tearDown() {
+        viewModelStore.clear()
         database.close()
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(provider: TimeProvider = timeProvider): HomeViewModel = HomeViewModel(
-        taskRepository = taskRepository,
-        categoryRepository = categoryRepository,
-        preferencesRepository = preferencesRepository,
-        timeProvider = provider,
-    )
+    private fun createViewModel(provider: TimeProvider = timeProvider): HomeViewModel {
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = HomeViewModel(
+                repositories = HomeRepositories(
+                    tasks = taskRepository,
+                    categories = categoryRepository,
+                    preferences = preferencesRepository,
+                    streaks = streakRepository,
+                ),
+                timeProvider = provider,
+            ) as T
+        }
+        return ViewModelProvider(viewModelStore, factory)[HomeViewModel::class.java]
+    }
 
     @Test
     fun `greetingPeriodFor maps morning afternoon and evening hours`() {
@@ -257,9 +283,12 @@ class HomeViewModelTest {
             ),
         )
         val viewModel = HomeViewModel(
-            taskRepository = taskRepository,
-            categoryRepository = categoryRepository,
-            preferencesRepository = preferencesRepository,
+            repositories = HomeRepositories(
+                tasks = taskRepository,
+                categories = categoryRepository,
+                preferences = preferencesRepository,
+                streaks = streakRepository,
+            ),
             timeProvider = timeProvider,
             petDeps = PetDependencies(
                 roster = roster,
@@ -271,12 +300,14 @@ class HomeViewModelTest {
             NewTaskInput(title = "Read notes", priority = TaskPriority.MEDIUM, dueDate = fixedToday),
         )
         val collectJob = backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
-        viewModel.uiState.first { it.progress.totalCount == 1 }
+        viewModel.uiState.first { state ->
+            state.progress.totalCount == 1 && state.dayRecords.any { it.date == fixedToday }
+        }
 
         viewModel.toggleTaskDone(taskId)
         val afterComplete = viewModel.uiState.first { it.petReactionSignal?.type == PetReactionType.CELEBRATE }
         assertEquals("Nice work on Read notes!", afterComplete.petBubbleMessage)
-        assertEquals(PetEmotion.PROUD, afterComplete.petEmotion)
+        assertEquals(PetEmotion.EXCITED, afterComplete.petEmotion)
 
         // Within 90s cooldown, tapping still reacts but preserves existing bubble instead of replacing
         viewModel.onPetTapped()
@@ -287,6 +318,33 @@ class HomeViewModelTest {
         viewModel.onPetLongPressed()
         val afterLongPress = viewModel.uiState.first { it.petReactionSignal?.type == PetReactionType.LONG_PRESS }
         assertEquals(PetEmotion.PROUD, afterLongPress.petEmotion)
+        collectJob.cancel()
+    }
+
+    @Test
+    fun `init records app open and exposes real streak days and graced mood`() = runTest {
+        val twoDaysAgo = fixedToday.minusDays(2)
+        database.streakStateDao().upsert(
+            StreakState(
+                current = 4,
+                best = 4,
+                lastEvaluatedDate = twoDaysAgo,
+                graceAvailable = true,
+            ),
+        )
+        database.dayRecordDao().upsert(
+            DayRecord(date = twoDaysAgo, opened = true, prioritySatisfied = true, status = DayStatus.COMPLETED),
+        )
+
+        val viewModel = createViewModel()
+        val collectJob = backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
+
+        val state = viewModel.uiState.first {
+            it.streakDays == 4 && it.petEmotion == PetEmotion.SAD && !it.streakState.graceAvailable
+        }
+        assertEquals(4, state.streakDays)
+        assertEquals(PetEmotion.SAD, state.petEmotion)
+        assertFalse(state.streakState.graceAvailable)
         collectJob.cancel()
     }
 }

@@ -15,4 +15,12 @@
     <string name="placeholder_pet_message">Your companion’s room and accessories are coming soon.</string>
     <string name="placeholder_settings_title">Settings</string>
     <string name="placeholder_settings_message">Themes, notifications, and backup options are coming soon.</string>
+    <string name="widget_today_title">Today</string>
+    <string name="widget_today_empty">All clear for today</string>
+    <string name="widget_today_description">Today\'s priority and upcoming tasks</string>
+    <string name="widget_pet_streak_description">Your companion mood and current streak</string>
+    <string name="widget_streak_summary">%1$d day streak • Best %2$dd</string>
+    <string name="widget_water_title">Water</string>
+    <string name="widget_water_add_one">+1</string>
+    <string name="widget_water_description">Quick-add water glasses toward your daily goal</string>
 </resources>

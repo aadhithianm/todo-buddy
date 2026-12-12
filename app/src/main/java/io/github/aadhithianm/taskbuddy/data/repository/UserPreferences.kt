@@ -1,6 +1,7 @@
 package io.github.aadhithianm.taskbuddy.data.repository
 
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalTime
 
 data class UserPreferences(
@@ -8,6 +9,8 @@ data class UserPreferences(
     val petName: String = DEFAULT_PET_NAME,
     val streakMode: StreakMode = StreakMode.GENTLE,
     val restWeekday: DayOfWeek = DayOfWeek.SUNDAY,
+    val pendingRestWeekday: DayOfWeek? = null,
+    val pendingRestWeekdayEffectiveDate: LocalDate? = null,
     val themeSeedColor: Long? = null,
     val wallpaperUri: String? = null,
     val fontKey: String = DEFAULT_FONT_KEY,
@@ -20,6 +23,7 @@ data class UserPreferences(
     val dayStartHour: Int = 0,
     val reduceMotion: Boolean = false,
     val quietPet: Boolean = false,
+    val onboardingCompleted: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_PET_ID = "momo"

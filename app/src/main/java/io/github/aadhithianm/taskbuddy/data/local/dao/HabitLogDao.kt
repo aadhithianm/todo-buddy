@@ -19,8 +19,17 @@ interface HabitLogDao {
     @Query("SELECT * FROM habit_logs WHERE habitId = :habitId AND date = :date")
     suspend fun getForHabitOnDate(habitId: Long, date: LocalDate): HabitLog?
 
+    @Query("SELECT * FROM habit_logs ORDER BY id ASC")
+    suspend fun getAll(): List<HabitLog>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(log: HabitLog): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(logs: List<HabitLog>)
+
+    @Query("DELETE FROM habit_logs")
+    suspend fun deleteAll()
 
     @Query("DELETE FROM habit_logs WHERE habitId = :habitId AND date = :date")
     suspend fun deleteForHabitOnDate(habitId: Long, date: LocalDate)

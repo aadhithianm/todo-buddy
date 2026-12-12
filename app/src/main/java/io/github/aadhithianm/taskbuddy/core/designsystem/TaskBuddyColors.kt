@@ -32,7 +32,7 @@ data class TaskBuddyColors(
 
 val LightExtendedColors = TaskBuddyColors(
     accent = Color(0xFFF4A261),
-    onAccent = Color(0xFFFFFFFF),
+    onAccent = Color(0xFF3E2004),
     accentContainer = Color(0xFFFFEDE0),
     onAccentContainer = Color(0xFF4D2705),
     success = Color(0xFF2D8A62),

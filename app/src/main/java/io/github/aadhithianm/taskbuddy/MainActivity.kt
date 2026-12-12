@@ -27,7 +27,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -45,16 +45,21 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.aadhithianm.taskbuddy.core.designsystem.TaskBuddySpacing
 import io.github.aadhithianm.taskbuddy.core.designsystem.TaskBuddyTheme
-import io.github.aadhithianm.taskbuddy.core.designsystem.components.EmptyStateCard
+import io.github.aadhithianm.taskbuddy.core.designsystem.ThemeConfig
 import io.github.aadhithianm.taskbuddy.core.designsystem.isSystemAnimatorDisabled
 import io.github.aadhithianm.taskbuddy.data.local.entity.Task
 import io.github.aadhithianm.taskbuddy.data.repository.DarkModePreference
 import io.github.aadhithianm.taskbuddy.data.repository.NewTaskInput
 import io.github.aadhithianm.taskbuddy.data.repository.UserPreferences
+import io.github.aadhithianm.taskbuddy.feature.habits.HabitTrackerRoute
+import io.github.aadhithianm.taskbuddy.feature.habits.HabitTrackerViewModel
 import io.github.aadhithianm.taskbuddy.feature.home.HomeRoute
 import io.github.aadhithianm.taskbuddy.feature.home.HomeViewModel
+import io.github.aadhithianm.taskbuddy.feature.onboarding.OnboardingRoute
 import io.github.aadhithianm.taskbuddy.feature.pet.PetRoomRoute
 import io.github.aadhithianm.taskbuddy.feature.pet.PetRoomViewModel
+import io.github.aadhithianm.taskbuddy.feature.settings.SettingsRoute
+import io.github.aadhithianm.taskbuddy.feature.settings.SettingsViewModel
 import io.github.aadhithianm.taskbuddy.feature.tasks.CategoriesRoute
 import io.github.aadhithianm.taskbuddy.feature.tasks.CategoriesViewModel
 import io.github.aadhithianm.taskbuddy.feature.tasks.TaskDraft
@@ -62,9 +67,14 @@ import io.github.aadhithianm.taskbuddy.feature.tasks.TaskEditorCallbacks
 import io.github.aadhithianm.taskbuddy.feature.tasks.TaskEditorSheet
 import io.github.aadhithianm.taskbuddy.feature.tasks.TasksRoute
 import io.github.aadhithianm.taskbuddy.feature.tasks.TasksViewModel
+import io.github.aadhithianm.taskbuddy.feature.themes.ThemeRoute
+import io.github.aadhithianm.taskbuddy.feature.themes.ThemeViewModel
+import io.github.aadhithianm.taskbuddy.feature.themes.WallpaperBackdrop
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 private const val ROUTE_CATEGORIES = "categories"
+private const val ROUTE_THEMES = "themes"
 
 private enum class TopLevelDestination(
     val route: String,
@@ -87,17 +97,49 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as TaskBuddyApp).container
+        lifecycleScope.launch(Dispatchers.IO) {
+            container.ensureInitialWorkScheduled()
+        }
         setContent {
-            val prefs by container.preferencesRepository.preferences
-                .collectAsStateWithLifecycle(initialValue = UserPreferences())
+            val prefsState by container.preferencesRepository.preferences
+                .collectAsStateWithLifecycle(initialValue = null)
+            val prefs = prefsState ?: UserPreferences()
             val darkTheme = when (prefs.darkMode) {
                 DarkModePreference.SYSTEM -> isSystemInDarkTheme()
                 DarkModePreference.LIGHT -> false
                 DarkModePreference.DARK -> true
             }
             val reduceMotion = prefs.reduceMotion || isSystemAnimatorDisabled(LocalContext.current)
-            TaskBuddyTheme(darkTheme = darkTheme, reduceMotion = reduceMotion) {
-                TaskBuddyShell(container = container)
+            TaskBuddyTheme(
+                darkTheme = darkTheme,
+                reduceMotion = reduceMotion,
+                config = ThemeConfig(
+                    seedColor = prefs.themeSeedColor,
+                    dynamicColorEnabled = prefs.dynamicColorEnabled,
+                    fontKey = prefs.fontKey,
+                ),
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    WallpaperBackdrop(wallpaperPath = prefs.wallpaperUri)
+                    when {
+                        prefsState == null -> Unit
+                        !prefs.onboardingCompleted -> OnboardingRoute(
+                            petRoster = container.petRoster,
+                            onComplete = { selectedPetId, petName ->
+                                lifecycleScope.launch {
+                                    container.preferencesRepository.update { current ->
+                                        current.copy(
+                                            selectedPetId = selectedPetId,
+                                            petName = petName,
+                                            onboardingCompleted = true,
+                                        )
+                                    }
+                                }
+                            },
+                        )
+                        else -> TaskBuddyShell(container = container)
+                    }
+                }
             }
         }
     }
@@ -108,7 +150,7 @@ private fun TaskBuddyShell(container: AppContainer) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = currentRoute != ROUTE_CATEGORIES
+    val showBottomBar = currentRoute != ROUTE_CATEGORIES && currentRoute != ROUTE_THEMES
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -175,10 +217,8 @@ private fun TaskBuddyNavHost(
             HomeDestination(container = container)
         }
         composable(TopLevelDestination.TASKS.route) {
-            val tasksViewModel: TasksViewModel = viewModel(factory = TasksViewModel.factory(container))
-            TasksRoute(
-                viewModel = tasksViewModel,
-                today = container.timeProvider.today(),
+            TasksDestination(
+                container = container,
                 onManageCategories = { navController.navigate(ROUTE_CATEGORIES) },
             )
         }
@@ -198,12 +238,47 @@ private fun TaskBuddyNavHost(
             PetRoomRoute(viewModel = petRoomViewModel)
         }
         composable(TopLevelDestination.SETTINGS.route) {
-            PlaceholderScreen(
-                titleRes = R.string.placeholder_settings_title,
-                messageRes = R.string.placeholder_settings_message,
+            val settingsViewModel: SettingsViewModel = viewModel(
+                factory = SettingsViewModel.factory(container),
+            )
+            SettingsRoute(
+                viewModel = settingsViewModel,
+                onOpenThemes = { navController.navigate(ROUTE_THEMES) },
+            )
+        }
+        composable(ROUTE_THEMES) {
+            val context = LocalContext.current
+            val themeViewModel: ThemeViewModel = viewModel(
+                factory = ThemeViewModel.factory(container, context),
+            )
+            ThemeRoute(
+                viewModel = themeViewModel,
+                onBack = { navController.popBackStack() },
             )
         }
     }
+}
+
+@Composable
+private fun TasksDestination(
+    container: AppContainer,
+    onManageCategories: () -> Unit,
+) {
+    val tasksViewModel: TasksViewModel = viewModel(factory = TasksViewModel.factory(container))
+    val habitTrackerViewModel: HabitTrackerViewModel = viewModel(
+        factory = HabitTrackerViewModel.factory(container),
+    )
+    TasksRoute(
+        viewModel = tasksViewModel,
+        today = container.timeProvider.today(),
+        onManageCategories = onManageCategories,
+        habitsContent = { habitsModifier ->
+            HabitTrackerRoute(
+                viewModel = habitTrackerViewModel,
+                modifier = habitsModifier,
+            )
+        },
+    )
 }
 
 @Composable
@@ -241,7 +316,11 @@ private fun HomeDestination(container: AppContainer) {
                 },
                 onDelete = { taskId ->
                     editorState = HomeEditorState()
-                    coroutineScope.launch { container.taskRepository.deleteTask(taskId) }
+                    coroutineScope.launch {
+                        container.taskRepository.deleteTask(taskId)
+                        container.reminderScheduler.cancelTaskReminder(taskId)
+                        container.streakRepository.refreshTodayProgress()
+                    }
                 },
             ),
         )
@@ -256,7 +335,7 @@ private suspend fun saveTaskFromHome(
     val trimmedTitle = draft.title.trim()
     if (trimmedTitle.isEmpty()) return
     if (existing == null) {
-        container.taskRepository.createTask(
+        val createdId = container.taskRepository.createTask(
             NewTaskInput(
                 title = trimmedTitle,
                 notes = draft.notes.trim(),
@@ -266,34 +345,20 @@ private suspend fun saveTaskFromHome(
                 dueTime = draft.dueTime,
             ),
         )
+        container.taskRepository.getTaskById(createdId)?.let { created ->
+            container.reminderScheduler.scheduleTaskReminder(created)
+        }
     } else {
-        container.taskRepository.updateTask(
-            existing.copy(
-                title = trimmedTitle,
-                notes = draft.notes.trim(),
-                categoryId = draft.categoryId,
-                priority = draft.priority,
-                dueDate = draft.dueDate,
-                dueTime = draft.dueTime,
-            ),
+        val updated = existing.copy(
+            title = trimmedTitle,
+            notes = draft.notes.trim(),
+            categoryId = draft.categoryId,
+            priority = draft.priority,
+            dueDate = draft.dueDate,
+            dueTime = draft.dueTime,
         )
+        container.taskRepository.updateTask(updated)
+        container.reminderScheduler.scheduleTaskReminder(updated)
     }
-}
-
-@Composable
-private fun PlaceholderScreen(
-    @StringRes titleRes: Int,
-    @StringRes messageRes: Int,
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(TaskBuddySpacing.Lg),
-        contentAlignment = Alignment.Center,
-    ) {
-        EmptyStateCard(
-            title = stringResource(titleRes),
-            message = stringResource(messageRes),
-        )
-    }
+    container.streakRepository.refreshTodayProgress()
 }

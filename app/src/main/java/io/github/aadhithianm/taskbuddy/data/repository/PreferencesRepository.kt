@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalTime
 
 private val Context.taskBuddyDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -23,8 +24,12 @@ private val Context.taskBuddyDataStore: DataStore<Preferences> by preferencesDat
 
 class PreferencesRepository(
     private val dataStore: DataStore<Preferences>,
+    private val onPreferencesChanged: suspend () -> Unit = {},
 ) {
-    constructor(context: Context) : this(context.applicationContext.taskBuddyDataStore)
+    constructor(
+        context: Context,
+        onPreferencesChanged: suspend () -> Unit = {},
+    ) : this(context.applicationContext.taskBuddyDataStore, onPreferencesChanged)
 
     val preferences: Flow<UserPreferences> = dataStore.data
         .catch { exception ->
@@ -50,6 +55,16 @@ class PreferencesRepository(
             prefs[KEY_PET_NAME] = next.petName.trim()
             prefs[KEY_STREAK_MODE] = next.streakMode.name
             prefs[KEY_REST_WEEKDAY] = next.restWeekday.name
+            if (next.pendingRestWeekday == null) {
+                prefs.remove(KEY_PENDING_REST_WEEKDAY)
+            } else {
+                prefs[KEY_PENDING_REST_WEEKDAY] = next.pendingRestWeekday.name
+            }
+            if (next.pendingRestWeekdayEffectiveDate == null) {
+                prefs.remove(KEY_PENDING_REST_EFFECTIVE_DATE)
+            } else {
+                prefs[KEY_PENDING_REST_EFFECTIVE_DATE] = next.pendingRestWeekdayEffectiveDate.toString()
+            }
             if (next.themeSeedColor == null) {
                 prefs.remove(KEY_THEME_SEED_COLOR)
             } else {
@@ -70,7 +85,9 @@ class PreferencesRepository(
             prefs[KEY_DAY_START_HOUR] = next.dayStartHour
             prefs[KEY_REDUCE_MOTION] = next.reduceMotion
             prefs[KEY_QUIET_PET] = next.quietPet
+            prefs[KEY_ONBOARDING_COMPLETED] = next.onboardingCompleted
         }
+        onPreferencesChanged()
     }
 
     private fun mapPreferences(prefs: Preferences): UserPreferences = UserPreferences(
@@ -78,6 +95,12 @@ class PreferencesRepository(
         petName = prefs[KEY_PET_NAME] ?: UserPreferences.DEFAULT_PET_NAME,
         streakMode = prefs.enumOrDefault(KEY_STREAK_MODE, StreakMode.GENTLE),
         restWeekday = prefs.enumOrDefault(KEY_REST_WEEKDAY, DayOfWeek.SUNDAY),
+        pendingRestWeekday = prefs[KEY_PENDING_REST_WEEKDAY]?.let { raw ->
+            runCatching { enumValueOf<DayOfWeek>(raw) }.getOrNull()
+        },
+        pendingRestWeekdayEffectiveDate = prefs[KEY_PENDING_REST_EFFECTIVE_DATE]?.let { raw ->
+            runCatching { LocalDate.parse(raw) }.getOrNull()
+        },
         themeSeedColor = prefs[KEY_THEME_SEED_COLOR],
         wallpaperUri = prefs[KEY_WALLPAPER_URI],
         fontKey = prefs[KEY_FONT_KEY] ?: UserPreferences.DEFAULT_FONT_KEY,
@@ -97,6 +120,7 @@ class PreferencesRepository(
         dayStartHour = prefs[KEY_DAY_START_HOUR] ?: 0,
         reduceMotion = prefs[KEY_REDUCE_MOTION] ?: false,
         quietPet = prefs[KEY_QUIET_PET] ?: false,
+        onboardingCompleted = prefs[KEY_ONBOARDING_COMPLETED] ?: false,
     )
 
     private inline fun <reified T : Enum<T>> Preferences.enumOrDefault(
@@ -118,6 +142,8 @@ class PreferencesRepository(
         val KEY_PET_NAME = stringPreferencesKey("pet_name")
         val KEY_STREAK_MODE = stringPreferencesKey("streak_mode")
         val KEY_REST_WEEKDAY = stringPreferencesKey("rest_weekday")
+        val KEY_PENDING_REST_WEEKDAY = stringPreferencesKey("pending_rest_weekday")
+        val KEY_PENDING_REST_EFFECTIVE_DATE = stringPreferencesKey("pending_rest_effective_date")
         val KEY_THEME_SEED_COLOR = longPreferencesKey("theme_seed_color")
         val KEY_WALLPAPER_URI = stringPreferencesKey("wallpaper_uri")
         val KEY_FONT_KEY = stringPreferencesKey("font_key")
@@ -130,5 +156,6 @@ class PreferencesRepository(
         val KEY_DAY_START_HOUR = intPreferencesKey("day_start_hour")
         val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val KEY_QUIET_PET = booleanPreferencesKey("quiet_pet")
+        val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 }

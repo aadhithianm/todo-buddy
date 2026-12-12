@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Themes &amp; Look</string>
+    <string name="themes_tab_wallpaper">Wallpaper</string>
+    <string name="themes_tab_colour">Colour</string>
+    <string name="themes_tab_font">Font</string>
+    <string name="themes_dark_mode_label">Appearance</string>
+    <string name="themes_dark_mode_system">System</string>
+    <string name="themes_dark_mode_light">Light</string>
+    <string name="themes_dark_mode_dark">Dark</string>
+    <string name="themes_adaptive_title">Adaptive colour</string>
+    <string name="themes_adaptive_subtitle_supported">Match your device wallpaper colours on Android 12+</string>
+    <string name="themes_adaptive_subtitle_legacy">Available on Android 12 and newer; using palette seed</string>
+    <string name="themes_pick_wallpaper">Choose photo wallpaper</string>
+    <string name="themes_clear_wallpaper">Remove wallpaper</string>
+    <string name="themes_wallpaper_active">Active photo wallpaper</string>
+    <string name="themes_wallpaper_importing">Preparing wallpaper…</string>
+    <string name="themes_wallpaper_error">Could not read that image. Try another photo.</string>
+    <string name="themes_wallpaper_presets_heading">Quick mood palettes</string>
+    <string name="themes_font_sample">Two priorities left today.</string>
+    <string name="a11y_themes_back">Back to settings</string>
+    <string name="a11y_theme_preset_card">%1$s colour palette</string>
+    <string name="a11y_theme_font_card">%1$s font</string>
+</resources>

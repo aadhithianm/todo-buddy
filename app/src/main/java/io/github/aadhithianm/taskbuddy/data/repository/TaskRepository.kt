@@ -12,6 +12,7 @@ import java.time.LocalDate
 class TaskRepository(
     private val taskDao: TaskDao,
     private val timeProvider: TimeProvider,
+    private val onTasksChanged: suspend () -> Unit = {},
 ) {
     private val _lastDeletedTask = MutableStateFlow<Task?>(null)
     val lastDeletedTask: StateFlow<Task?> = _lastDeletedTask.asStateFlow()
@@ -40,13 +41,16 @@ class TaskRepository(
             createdAt = timeProvider.now(),
             repeatRule = input.repeatRule,
         )
-        return taskDao.insert(task)
+        val id = taskDao.insert(task)
+        onTasksChanged()
+        return id
     }
 
     suspend fun updateTask(task: Task) {
         val trimmedTitle = task.title.trim()
         require(trimmedTitle.isNotEmpty()) { "Task title must not be blank" }
         taskDao.update(task.copy(title = trimmedTitle, notes = task.notes.trim()))
+        onTasksChanged()
     }
 
     suspend fun toggleTaskDone(taskId: Long): Boolean {
@@ -54,6 +58,7 @@ class TaskRepository(
         val nextDone = !existing.isDone
         val doneAt = if (nextDone) timeProvider.now() else null
         taskDao.setDone(id = taskId, isDone = nextDone, doneAt = doneAt)
+        onTasksChanged()
         return true
     }
 
@@ -61,6 +66,7 @@ class TaskRepository(
         val existing = taskDao.getById(taskId)
         val deleted = if (existing != null && taskDao.deleteById(taskId) > 0) {
             _lastDeletedTask.value = existing
+            onTasksChanged()
             existing
         } else {
             null
@@ -71,7 +77,9 @@ class TaskRepository(
     suspend fun undoLastDelete(): Long? {
         val deleted = _lastDeletedTask.value ?: return null
         _lastDeletedTask.value = null
-        return taskDao.insert(deleted)
+        val restoredId = taskDao.insert(deleted)
+        onTasksChanged()
+        return restoredId
     }
 
     fun clearUndo() {

@@ -1,0 +1,66 @@
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_streak_section">Streak</string>
+    <string name="settings_streak_mode_label">Forgiveness mode</string>
+    <string name="settings_streak_strict_title">Strict</string>
+    <string name="settings_streak_strict_desc">A missed day resets your streak immediately.</string>
+    <string name="settings_streak_gentle_title">Gentle</string>
+    <string name="settings_streak_gentle_desc">One grace day saves your streak, regained after 7 completed days.</string>
+    <string name="settings_streak_rest_title">Rest day</string>
+    <string name="settings_streak_rest_desc">Pick one weekday off each week without breaking your streak.</string>
+    <string name="settings_rest_weekday_label">Weekly rest day</string>
+    <string name="settings_rest_pending_note">Changes to %1$s starting %2$s</string>
+
+    <string name="settings_notifications_section">Notifications</string>
+    <string name="settings_reminders_title">Reminders</string>
+    <string name="settings_reminders_subtitle">Task due alerts, evening streak check, and water nudges</string>
+    <string name="settings_daily_cap_title">Daily pet message cap</string>
+    <string name="settings_daily_cap_subtitle">Maximum pet-voiced notifications per day</string>
+    <string name="settings_daily_cap_value">%1$d / day</string>
+    <string name="settings_quiet_hours_label">Quiet hours</string>
+    <string name="settings_quiet_hours_start">From %1$s</string>
+    <string name="settings_quiet_hours_end">Until %1$s</string>
+    <string name="settings_battery_help_title">Keep reminders reliable</string>
+    <string name="settings_battery_help_body">Some phones pause background reminders to save battery. If alerts arrive late, allow unrestricted battery use for TaskBuddy in system settings.</string>
+    <string name="settings_battery_help_action">Open battery settings</string>
+    <string name="settings_permission_banner">Notification permission is off. Allow notifications to receive reminders.</string>
+    <string name="settings_permission_allow">Allow</string>
+
+    <string name="settings_pet_a11y_section">Pet &amp; motion</string>
+    <string name="settings_themes_section">Appearance</string>
+    <string name="settings_themes_title">Themes &amp; Look</string>
+    <string name="settings_themes_subtitle">Wallpaper, colour palettes, adaptive colour, and fonts</string>
+    <string name="settings_themes_action">Customise</string>
+    <string name="settings_quiet_pet_title">Quiet pet</string>
+    <string name="settings_quiet_pet_subtitle">Hide speech bubbles while keeping your pet’s expressions</string>
+    <string name="settings_reduce_motion_title">Reduce motion</string>
+    <string name="settings_reduce_motion_subtitle">Use instant transitions and a still pet pose</string>
+
+    <string name="settings_backup_section">Data &amp; backup</string>
+    <string name="settings_backup_subtitle">Export your tasks, habits, streaks, and settings to a JSON file, or restore from a backup.</string>
+    <string name="settings_backup_export">Export JSON</string>
+    <string name="settings_backup_import">Import JSON</string>
+    <string name="settings_backup_export_success">Backup exported.</string>
+    <string name="settings_backup_import_success">Backup restored.</string>
+    <string name="settings_backup_error">Backup failed: %1$s</string>
+    <string name="settings_backup_open_failed">Could not open selected file.</string>
+    <string name="settings_backup_write_failed">Could not write backup file.</string>
+    <string name="settings_backup_preview_title">Restore backup?</string>
+    <string name="settings_backup_preview_exported_at">Exported %1$s</string>
+    <string name="settings_backup_preview_counts">Categories: %1$d • Tasks: %2$d\nHabits: %3$d • Day records: %4$d</string>
+    <string name="settings_backup_preview_warning">Restoring replaces your current tasks, habits, streaks, and preferences.</string>
+    <string name="settings_backup_preview_confirm">Restore</string>
+    <string name="settings_backup_preview_cancel">Cancel</string>
+    <string name="settings_backup_dismiss">Dismiss</string>
+
+    <string name="settings_about_section">About</string>
+    <string name="settings_about_version">Version %1$s</string>
+    <string name="settings_about_privacy">100% offline and private. TaskBuddy declares no internet permission, requires no account, and keeps all tasks and companion data on your device.</string>
+
+    <string name="settings_time_confirm">Set</string>
+    <string name="settings_time_cancel">Cancel</string>
+    <string name="settings_decrement_symbol">−</string>
+    <string name="settings_increment_symbol">+</string>
+    <string name="a11y_settings_cap_decrease">Decrease daily notification cap</string>
+    <string name="a11y_settings_cap_increase">Increase daily notification cap</string>
+</resources>

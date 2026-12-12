@@ -1,0 +1,15 @@
+# Baseline Profile for TaskBuddy startup and core interactive paths
+Lio/github/aadhithianm/taskbuddy/TaskBuddyApp;
+HSPLio/github/aadhithianm/taskbuddy/TaskBuddyApp;->**(**)**
+Lio/github/aadhithianm/taskbuddy/MainActivity;
+HSPLio/github/aadhithianm/taskbuddy/MainActivity;->**(**)**
+Lio/github/aadhithianm/taskbuddy/core/designsystem/**;
+HSPLio/github/aadhithianm/taskbuddy/core/designsystem/**;->**(**)**
+Lio/github/aadhithianm/taskbuddy/feature/home/**;
+HSPLio/github/aadhithianm/taskbuddy/feature/home/**;->**(**)**
+Lio/github/aadhithianm/taskbuddy/feature/tasks/**;
+HSPLio/github/aadhithianm/taskbuddy/feature/tasks/**;->**(**)**
+Lio/github/aadhithianm/taskbuddy/feature/pet/PetHost*;
+HSPLio/github/aadhithianm/taskbuddy/feature/pet/PetHost*;->**(**)**
+Lio/github/aadhithianm/taskbuddy/feature/pet/PlushPetRenderer*;
+HSPLio/github/aadhithianm/taskbuddy/feature/pet/PlushPetRenderer*;->**(**)**

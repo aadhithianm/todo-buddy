@@ -1,0 +1,28 @@
+<resources>
+    <string name="habits_water_title">Water intake</string>
+    <string name="habits_water_progress">%1$d of %2$d %3$s</string>
+    <string name="habits_water_goal_reached">Daily water goal reached</string>
+    <string name="habits_water_remaining">%1$d %2$s left today</string>
+    <string name="habits_decrement_symbol">−</string>
+    <string name="habits_increment_symbol">+</string>
+    <string name="habits_daily_goal_label">Daily goal</string>
+    <string name="habits_daily_goal_value">%1$d %2$s</string>
+    <string name="habits_priority_title">Count toward daily streak</string>
+    <string name="habits_priority_subtitle">Require this habit to complete your streak day</string>
+    <string name="habits_reminders_section_title">Smart water reminders</string>
+    <string name="habits_reminders_toggle_title">Water nudges</string>
+    <string name="habits_reminders_toggle_subtitle">Spreads gentle reminders across your wake window</string>
+    <string name="habits_wake_window_label">Wake window</string>
+    <string name="habits_wake_start_label">From %1$s</string>
+    <string name="habits_wake_end_label">Until %1$s</string>
+    <string name="habits_global_reminders_off">Turn on notifications in Settings to receive water nudges.</string>
+    <string name="habits_permission_needed_message">Allow notifications so water nudges can reach you on time.</string>
+    <string name="habits_permission_allow">Allow</string>
+    <string name="habits_time_confirm">Set</string>
+    <string name="habits_time_cancel">Cancel</string>
+    <string name="a11y_habits_decrement">Log one fewer %1$s</string>
+    <string name="a11y_habits_increment">Log one more %1$s</string>
+    <string name="a11y_habits_goal_decrement">Decrease daily goal</string>
+    <string name="a11y_habits_goal_increment">Increase daily goal</string>
+    <string name="a11y_habits_progress">Water progress: %1$d of %2$d %3$s</string>
+</resources>

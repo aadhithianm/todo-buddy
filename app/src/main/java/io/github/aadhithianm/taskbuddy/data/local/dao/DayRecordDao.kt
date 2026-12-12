@@ -19,6 +19,15 @@ interface DayRecordDao {
     @Query("SELECT * FROM day_records WHERE date = :date")
     suspend fun getByDate(date: LocalDate): DayRecord?
 
+    @Query("SELECT * FROM day_records ORDER BY date ASC")
+    suspend fun getAll(): List<DayRecord>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(record: DayRecord)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(records: List<DayRecord>)
+
+    @Query("DELETE FROM day_records")
+    suspend fun deleteAll()
 }

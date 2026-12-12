@@ -16,8 +16,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -32,7 +34,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +54,8 @@ import io.github.aadhithianm.taskbuddy.core.designsystem.components.EmptyStateAc
 import io.github.aadhithianm.taskbuddy.core.designsystem.components.EmptyStateCard
 import io.github.aadhithianm.taskbuddy.core.designsystem.components.TaskRow
 import io.github.aadhithianm.taskbuddy.core.designsystem.components.TaskRowData
+import io.github.aadhithianm.taskbuddy.feature.stats.StreakCalendarCard
+import io.github.aadhithianm.taskbuddy.feature.stats.StreakCalendarState
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -66,6 +72,7 @@ data class HomeActions(
     val onAddTaskClick: () -> Unit,
     val onPetTap: () -> Unit = {},
     val onPetLongPress: () -> Unit = {},
+    val onStreakClick: () -> Unit = {},
 )
 
 @Composable
@@ -95,6 +102,7 @@ fun HomeRoute(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
@@ -102,6 +110,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    var showStreakSheet by remember { mutableStateOf(false) }
     val deletedTask = uiState.deletedTaskForUndo
     val deletedMessage = deletedTask?.let { stringResource(R.string.home_task_deleted, it.title) }
     val undoLabel = stringResource(R.string.home_undo_action)
@@ -127,11 +136,32 @@ fun HomeScreen(
     ) { innerPadding ->
         HomeTaskList(
             uiState = uiState,
-            actions = actions,
+            actions = actions.copy(onStreakClick = { showStreakSheet = true }),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         )
+    }
+
+    if (showStreakSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showStreakSheet = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+            Box(modifier = Modifier.padding(horizontal = TaskBuddySpacing.Lg, vertical = TaskBuddySpacing.Md)) {
+                StreakCalendarCard(
+                    state = StreakCalendarState(
+                        streakState = uiState.streakState,
+                        streakMode = uiState.streakMode,
+                        restWeekday = uiState.restWeekday,
+                        pendingRestWeekday = uiState.pendingRestWeekday,
+                        pendingRestEffectiveDate = uiState.pendingRestWeekdayEffectiveDate,
+                        today = uiState.today,
+                        dayRecords = uiState.dayRecords,
+                    ),
+                )
+            }
+        }
     }
 }
 
@@ -171,7 +201,12 @@ private fun HomeTaskList(
         verticalArrangement = Arrangement.spacedBy(TaskBuddySpacing.Md),
     ) {
         item(key = "home_header_pet_stage") {
-            HomePetStageCard(uiState = uiState, onPetTap = actions.onPetTap, onPetLongPress = actions.onPetLongPress)
+            HomePetStageCard(
+                uiState = uiState,
+                onPetTap = actions.onPetTap,
+                onPetLongPress = actions.onPetLongPress,
+                onStreakClick = actions.onStreakClick,
+            )
         }
         if (uiState.isEmpty) {
             item(key = "home_empty_state") {

@@ -20,8 +20,17 @@ interface HabitDao {
     @Query("SELECT * FROM habits WHERE id = :id")
     suspend fun getById(id: Long): Habit?
 
+    @Query("SELECT * FROM habits ORDER BY id ASC")
+    suspend fun getAll(): List<Habit>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(habit: Habit): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(habits: List<Habit>)
+
+    @Query("DELETE FROM habits")
+    suspend fun deleteAll()
 
     @Update
     suspend fun update(habit: Habit)

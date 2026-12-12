@@ -22,11 +22,22 @@ jobs:
 
       - name: Test, lint, build signed APK
         env:
+          TAG_NAME: ${{ github.ref_name }}
           KEYSTORE_PATH: ${{ runner.temp }}/release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew testReleaseUnitTest lintRelease assembleRelease
+
+      - name: Audit merged release manifest
+        run: |
+          MANIFEST="app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml"
+          test -f "$MANIFEST"
+          if grep -q "android\.permission\.INTERNET" "$MANIFEST"; then
+            echo "ERROR: android.permission.INTERNET found in $MANIFEST"
+            exit 1
+          fi
+          echo "OK: No android.permission.INTERNET in $MANIFEST"
 
       - name: Checksums
         run: |

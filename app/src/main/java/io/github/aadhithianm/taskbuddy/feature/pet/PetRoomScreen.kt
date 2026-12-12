@@ -6,14 +6,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -54,8 +56,8 @@ import io.github.aadhithianm.taskbuddy.engine.PetRosterEntry
 private val StageCardBorderWidth = 1.dp
 private val SelectedCardBorderWidth = 2.dp
 private val StagePetSize = 160.dp
-private val RosterPetSize = 72.dp
-private val RosterCardWidth = 136.dp
+private val RosterPetSize = 76.dp
+private val RosterPetTallSize = 92.dp
 
 @Immutable
 data class PetRoomActions(
@@ -98,46 +100,64 @@ fun PetRoomScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(TaskBuddySpacing.Lg),
-            verticalArrangement = Arrangement.spacedBy(TaskBuddySpacing.Lg),
-        ) {
-            item(key = "header") {
-                Text(
-                    text = stringResource(R.string.pet_room_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.semantics { heading() },
-                )
-            }
-            item(key = "stage") {
-                PetRoomStageCard(
-                    uiState = uiState,
-                    actions = actions,
-                )
-            }
-            item(key = "roster") {
-                PetRosterSection(
-                    roster = uiState.roster,
-                    selectedPetId = uiState.selectedPet?.id,
-                    onSelectPet = actions.onSelectPet,
-                )
-            }
-            item(key = "rename") {
-                PetRenameCard(
-                    currentName = uiState.petName,
-                    onSaveName = actions.onRenamePet,
-                )
-            }
-            item(key = "quiet") {
-                QuietPetCard(
-                    quietPet = uiState.quietPet,
-                    onQuietPetChange = actions.onSetQuietPet,
-                )
-            }
+        PetRoomGrid(
+            uiState = uiState,
+            actions = actions,
+            modifier = Modifier.padding(innerPadding),
+        )
+    }
+}
+
+@Composable
+private fun PetRoomGrid(
+    uiState: PetRoomUiState,
+    actions: PetRoomActions,
+    modifier: Modifier = Modifier,
+) {
+    LazyVerticalStaggeredGrid(
+        columns = StaggeredGridCells.Fixed(2),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(TaskBuddySpacing.Lg),
+        horizontalArrangement = Arrangement.spacedBy(TaskBuddySpacing.Md),
+        verticalItemSpacing = TaskBuddySpacing.Md,
+    ) {
+        item(span = StaggeredGridItemSpan.FullLine, key = "header") {
+            Text(
+                text = stringResource(R.string.pet_room_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        item(span = StaggeredGridItemSpan.FullLine, key = "stage") {
+            PetRoomStageCard(uiState = uiState, actions = actions)
+        }
+        item(span = StaggeredGridItemSpan.FullLine, key = "roster_heading") {
+            Text(
+                text = stringResource(R.string.pet_room_choose_companion),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .padding(top = TaskBuddySpacing.Xs)
+                    .semantics { heading() },
+            )
+        }
+        itemsIndexed(
+            items = uiState.roster,
+            key = { _, entry -> entry.id },
+        ) { index, entry ->
+            PetRosterCard(
+                entry = entry,
+                isSelected = entry.id == uiState.selectedPet?.id,
+                isTallVariant = index % 2 == 0,
+                onClick = { actions.onSelectPet(entry.id) },
+            )
+        }
+        item(span = StaggeredGridItemSpan.FullLine, key = "rename") {
+            PetRenameCard(currentName = uiState.petName, onSaveName = actions.onRenamePet)
+        }
+        item(span = StaggeredGridItemSpan.FullLine, key = "quiet") {
+            QuietPetCard(quietPet = uiState.quietPet, onQuietPetChange = actions.onSetQuietPet)
         }
     }
 }
@@ -223,40 +243,12 @@ private fun PetStageCaption(
 }
 
 @Composable
-private fun PetRosterSection(
-    roster: List<PetRosterEntry>,
-    selectedPetId: String?,
-    onSelectPet: (String) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(TaskBuddySpacing.Sm)) {
-        Text(
-            text = stringResource(R.string.pet_room_choose_companion),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.semantics { heading() },
-        )
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(TaskBuddySpacing.Md),
-        ) {
-            items(items = roster, key = { it.id }) { entry ->
-                val isSelected = entry.id == selectedPetId
-                PetRosterCard(
-                    entry = entry,
-                    isSelected = isSelected,
-                    onClick = { onSelectPet(entry.id) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun PetRosterCard(
     entry: PetRosterEntry,
     isSelected: Boolean,
+    isTallVariant: Boolean,
     onClick: () -> Unit,
 ) {
-    val personalityLabel = stringResource(entry.personality.labelRes())
     val selectA11y = stringResource(R.string.a11y_pet_select_card, entry.displayName, entry.species)
     val border = if (isSelected) {
         BorderStroke(SelectedCardBorderWidth, MaterialTheme.colorScheme.primary)
@@ -275,42 +267,62 @@ private fun PetRosterCard(
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = border,
         modifier = Modifier
-            .width(RosterCardWidth)
+            .fillMaxWidth()
             .sizeIn(minHeight = TaskBuddySpacing.TouchTargetMin)
             .semantics(mergeDescendants = true) {
                 selected = isSelected
                 contentDescription = selectA11y
             },
     ) {
-        Column(
-            modifier = Modifier.padding(TaskBuddySpacing.Md),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(TaskBuddySpacing.Xs),
-        ) {
-            PetHost(
-                state = PetHostState(
-                    petName = entry.displayName,
-                    species = entry.species,
-                    emotion = if (isSelected) PetEmotion.HAPPY else PetEmotion.IDLE,
-                    rivAssetPath = entry.riveAssetPath,
-                ),
-                size = RosterPetSize,
-                onTap = onClick,
-            )
-            Text(
-                text = entry.displayName,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = stringResource(R.string.pet_room_species_personality, entry.species, personalityLabel),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        PetRosterCardBody(
+            entry = entry,
+            isSelected = isSelected,
+            isTallVariant = isTallVariant,
+            onClick = onClick,
+        )
+    }
+}
+
+@Composable
+private fun PetRosterCardBody(
+    entry: PetRosterEntry,
+    isSelected: Boolean,
+    isTallVariant: Boolean,
+    onClick: () -> Unit,
+) {
+    val personalityLabel = stringResource(entry.personality.labelRes())
+    val petSize = if (isTallVariant) RosterPetTallSize else RosterPetSize
+    Column(
+        modifier = Modifier.padding(TaskBuddySpacing.Md),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(TaskBuddySpacing.Xs),
+    ) {
+        if (isTallVariant) {
+            Spacer(modifier = Modifier.height(TaskBuddySpacing.Xs))
         }
+        PetHost(
+            state = PetHostState(
+                petName = entry.displayName,
+                species = entry.species,
+                emotion = if (isSelected) PetEmotion.HAPPY else PetEmotion.IDLE,
+                rivAssetPath = entry.riveAssetPath,
+            ),
+            size = petSize,
+            onTap = onClick,
+        )
+        Text(
+            text = entry.displayName,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = stringResource(R.string.pet_room_species_personality, entry.species, personalityLabel),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

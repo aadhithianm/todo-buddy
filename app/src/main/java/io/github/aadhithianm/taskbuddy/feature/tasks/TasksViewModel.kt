@@ -10,7 +10,9 @@ import io.github.aadhithianm.taskbuddy.data.local.entity.Task
 import io.github.aadhithianm.taskbuddy.data.local.entity.TaskPriority
 import io.github.aadhithianm.taskbuddy.data.repository.CategoryRepository
 import io.github.aadhithianm.taskbuddy.data.repository.NewTaskInput
+import io.github.aadhithianm.taskbuddy.data.repository.StreakRepository
 import io.github.aadhithianm.taskbuddy.data.repository.TaskRepository
+import io.github.aadhithianm.taskbuddy.notify.ReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -70,6 +72,8 @@ class TasksViewModel(
     private val taskRepository: TaskRepository,
     private val categoryRepository: CategoryRepository,
     private val timeProvider: TimeProvider,
+    private val reminderScheduler: ReminderScheduler? = null,
+    private val streakRepository: StreakRepository? = null,
 ) : ViewModel() {
 
     private val filterState = MutableStateFlow(TasksFilterState())
@@ -138,7 +142,7 @@ class TasksViewModel(
 
         viewModelScope.launch {
             if (editing == null) {
-                taskRepository.createTask(
+                val createdId = taskRepository.createTask(
                     NewTaskInput(
                         title = trimmedTitle,
                         notes = draft.notes.trim(),
@@ -148,24 +152,32 @@ class TasksViewModel(
                         dueTime = draft.dueTime,
                     ),
                 )
+                taskRepository.getTaskById(createdId)?.let { created ->
+                    reminderScheduler?.scheduleTaskReminder(created)
+                }
             } else {
-                taskRepository.updateTask(
-                    editing.copy(
-                        title = trimmedTitle,
-                        notes = draft.notes.trim(),
-                        categoryId = draft.categoryId,
-                        priority = draft.priority,
-                        dueDate = draft.dueDate,
-                        dueTime = draft.dueTime,
-                    ),
+                val updated = editing.copy(
+                    title = trimmedTitle,
+                    notes = draft.notes.trim(),
+                    categoryId = draft.categoryId,
+                    priority = draft.priority,
+                    dueDate = draft.dueDate,
+                    dueTime = draft.dueTime,
                 )
+                taskRepository.updateTask(updated)
+                reminderScheduler?.scheduleTaskReminder(updated)
             }
+            streakRepository?.refreshTodayProgress()
         }
     }
 
     fun toggleTaskDone(taskId: Long) {
         viewModelScope.launch {
             taskRepository.toggleTaskDone(taskId)
+            taskRepository.getTaskById(taskId)?.let { updated ->
+                reminderScheduler?.scheduleTaskReminder(updated)
+            }
+            streakRepository?.refreshTodayProgress()
         }
     }
 
@@ -175,12 +187,20 @@ class TasksViewModel(
         }
         viewModelScope.launch {
             taskRepository.deleteTask(taskId)
+            reminderScheduler?.cancelTaskReminder(taskId)
+            streakRepository?.refreshTodayProgress()
         }
     }
 
     fun undoDelete() {
         viewModelScope.launch {
-            taskRepository.undoLastDelete()
+            val restoredId = taskRepository.undoLastDelete()
+            if (restoredId != null) {
+                taskRepository.getTaskById(restoredId)?.let { restored ->
+                    reminderScheduler?.scheduleTaskReminder(restored)
+                }
+                streakRepository?.refreshTodayProgress()
+            }
         }
     }
 
@@ -199,6 +219,8 @@ class TasksViewModel(
                         taskRepository = container.taskRepository,
                         categoryRepository = container.categoryRepository,
                         timeProvider = container.timeProvider,
+                        reminderScheduler = container.reminderScheduler,
+                        streakRepository = container.streakRepository,
                     ) as T
             }
     }

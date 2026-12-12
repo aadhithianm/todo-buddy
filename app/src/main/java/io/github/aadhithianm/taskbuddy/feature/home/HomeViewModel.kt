@@ -7,12 +7,17 @@ import androidx.lifecycle.viewModelScope
 import io.github.aadhithianm.taskbuddy.AppContainer
 import io.github.aadhithianm.taskbuddy.core.time.TimeProvider
 import io.github.aadhithianm.taskbuddy.data.local.entity.Category
+import io.github.aadhithianm.taskbuddy.data.local.entity.DayRecord
+import io.github.aadhithianm.taskbuddy.data.local.entity.StreakState
 import io.github.aadhithianm.taskbuddy.data.local.entity.Task
 import io.github.aadhithianm.taskbuddy.data.local.entity.TaskPriority
 import io.github.aadhithianm.taskbuddy.data.repository.CategoryRepository
 import io.github.aadhithianm.taskbuddy.data.repository.PreferencesRepository
+import io.github.aadhithianm.taskbuddy.data.repository.StreakMode
+import io.github.aadhithianm.taskbuddy.data.repository.StreakRepository
 import io.github.aadhithianm.taskbuddy.data.repository.TaskRepository
 import io.github.aadhithianm.taskbuddy.data.repository.UserPreferences
+import io.github.aadhithianm.taskbuddy.notify.ReminderScheduler
 import io.github.aadhithianm.taskbuddy.engine.PetEmotion
 import io.github.aadhithianm.taskbuddy.engine.PetEvent
 import io.github.aadhithianm.taskbuddy.engine.PetMoodEngine
@@ -30,6 +35,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -38,7 +44,7 @@ private const val MORNING_START_HOUR = 5
 private const val AFTERNOON_START_HOUR = 12
 private const val EVENING_START_HOUR = 17
 private const val STATE_STOP_TIMEOUT_MS = 5_000L
-private const val STREAK_PLACEHOLDER_DAYS = 0
+private const val CALENDAR_LOOKBACK_DAYS = 41L
 private const val DEFAULT_SPECIES = "Cat"
 
 enum class HomeGreetingPeriod {
@@ -91,7 +97,13 @@ data class HomeUiState(
     val petBubbleMessage: String? = null,
     val quietPet: Boolean = false,
     val petReactionSignal: PetReactionSignal? = null,
-    val streakDays: Int = STREAK_PLACEHOLDER_DAYS,
+    val streakDays: Int = 0,
+    val streakState: StreakState = StreakState(),
+    val streakMode: StreakMode = StreakMode.GENTLE,
+    val restWeekday: DayOfWeek = DayOfWeek.SUNDAY,
+    val pendingRestWeekday: DayOfWeek? = null,
+    val pendingRestWeekdayEffectiveDate: LocalDate? = null,
+    val dayRecords: List<DayRecord> = emptyList(),
     val progress: HomeProgress = HomeProgress(),
     val petPrompt: HomePetPrompt = HomePetPrompt.Empty,
     val priorityTasks: List<HomeTaskItem> = emptyList(),
@@ -108,6 +120,29 @@ private data class HomePetInteraction(
     val reactionSignal: PetReactionSignal? = null,
     val nextReactionId: Long = 1L,
     val lastInteractionAt: Instant? = null,
+    val streakSavedByGrace: Boolean = false,
+    val streakBroken: Boolean = false,
+)
+
+private data class HomeStreakSnapshot(
+    val state: StreakState = StreakState(),
+    val records: List<DayRecord> = emptyList(),
+)
+
+private data class HomeBuildInput(
+    val tasks: List<Task>,
+    val categories: List<Category>,
+    val preferences: UserPreferences,
+    val deletedTask: Task?,
+    val interaction: HomePetInteraction,
+    val streak: HomeStreakSnapshot,
+)
+
+data class HomeRepositories(
+    val tasks: TaskRepository,
+    val categories: CategoryRepository,
+    val preferences: PreferencesRepository,
+    val streaks: StreakRepository,
 )
 
 internal fun greetingPeriodFor(time: LocalTime): HomeGreetingPeriod = when (time.hour) {
@@ -117,33 +152,78 @@ internal fun greetingPeriodFor(time: LocalTime): HomeGreetingPeriod = when (time
 }
 
 class HomeViewModel(
-    private val taskRepository: TaskRepository,
-    private val categoryRepository: CategoryRepository,
-    private val preferencesRepository: PreferencesRepository,
+    private val repositories: HomeRepositories,
     private val timeProvider: TimeProvider,
+    private val reminderScheduler: ReminderScheduler? = null,
     private val petDeps: PetDependencies = PetDependencies(
         moodEngine = PetMoodEngine(clock = timeProvider.clock),
     ),
 ) : ViewModel() {
 
+    private val taskRepository = repositories.tasks
+    private val categoryRepository = repositories.categories
+    private val preferencesRepository = repositories.preferences
+    private val streakRepository = repositories.streaks
+
     private val petInteraction = MutableStateFlow(HomePetInteraction())
     private var latestPreferences: UserPreferences = UserPreferences()
     private var latestMoodInput: PetMoodInput = PetMoodInput()
+
+    init {
+        viewModelScope.launch {
+            val summary = streakRepository.recordAppOpened()
+            if (summary.graceUsed || summary.streakBroken) {
+                val event = if (summary.graceUsed) {
+                    PetEvent.StreakSavedByGrace
+                } else {
+                    PetEvent.StreakBroken()
+                }
+                val moodInput = latestMoodInput.copy(
+                    streakSavedByGrace = summary.graceUsed,
+                    streakBroken = summary.streakBroken,
+                )
+                petInteraction.update { current ->
+                    current.copy(
+                        streakSavedByGrace = summary.graceUsed,
+                        streakBroken = summary.streakBroken,
+                    )
+                }
+                triggerPetEvent(
+                    event = event,
+                    reactionType = null,
+                    moodInput = moodInput,
+                )
+            }
+        }
+    }
+
+    private val streakFlow = combine(
+        streakRepository.observeStreakState(),
+        streakRepository.observeDayRecords(
+            start = timeProvider.today().minusDays(CALENDAR_LOOKBACK_DAYS),
+            end = timeProvider.today(),
+        ),
+    ) { state, records ->
+        HomeStreakSnapshot(state = state, records = records)
+    }
 
     val uiState: StateFlow<HomeUiState> = combine(
         taskRepository.observeAllTasks(),
         categoryRepository.observeAllCategories(),
         preferencesRepository.preferences,
         taskRepository.lastDeletedTask,
-        petInteraction,
-    ) { tasks, categories, preferences, deletedTask, interaction ->
+        combine(petInteraction, streakFlow) { interaction, streak -> interaction to streak },
+    ) { tasks, categories, preferences, deletedTask, (interaction, streak) ->
         latestPreferences = preferences
         buildUiState(
-            tasks = tasks,
-            categories = categories,
-            preferences = preferences,
-            deletedTask = deletedTask,
-            interaction = interaction,
+            HomeBuildInput(
+                tasks = tasks,
+                categories = categories,
+                preferences = preferences,
+                deletedTask = deletedTask,
+                interaction = interaction,
+                streak = streak,
+            ),
         )
     }.stateIn(
         scope = viewModelScope,
@@ -158,17 +238,29 @@ class HomeViewModel(
         viewModelScope.launch {
             val task = taskRepository.getTaskById(taskId)
             taskRepository.toggleTaskDone(taskId)
+            streakRepository.refreshTodayProgress()
+            taskRepository.getTaskById(taskId)?.let { updated ->
+                reminderScheduler?.scheduleTaskReminder(updated)
+            }
             if (task != null && !task.isDone) {
+                val nextPriorityRemaining = if (task.priority == TaskPriority.HIGH) {
+                    (latestMoodInput.priorityTasksRemaining - 1).coerceAtLeast(0)
+                } else {
+                    latestMoodInput.priorityTasksRemaining
+                }
                 val completedInput = latestMoodInput.copy(
                     completedTasksToday = latestMoodInput.completedTasksToday + 1,
-                    priorityTasksRemaining = if (task.priority == TaskPriority.HIGH) {
-                        (latestMoodInput.priorityTasksRemaining - 1).coerceAtLeast(0)
-                    } else {
-                        latestMoodInput.priorityTasksRemaining
-                    },
+                    priorityTasksRemaining = nextPriorityRemaining,
+                    streakGrewToday = latestMoodInput.streakGrewToday ||
+                        (task.priority == TaskPriority.HIGH && nextPriorityRemaining == 0),
                 )
+                val event = if (task.priority == TaskPriority.HIGH && nextPriorityRemaining == 0) {
+                    PetEvent.AllPriorityDone(streakGrew = true)
+                } else {
+                    PetEvent.TaskCompleted(taskTitle = task.title)
+                }
                 triggerPetEvent(
-                    event = PetEvent.TaskCompleted(taskTitle = task.title),
+                    event = event,
                     reactionType = PetReactionType.CELEBRATE,
                     moodInput = completedInput,
                 )
@@ -195,12 +287,20 @@ class HomeViewModel(
     fun deleteTask(taskId: Long) {
         viewModelScope.launch {
             taskRepository.deleteTask(taskId)
+            reminderScheduler?.cancelTaskReminder(taskId)
+            streakRepository.refreshTodayProgress()
         }
     }
 
     fun undoDelete() {
         viewModelScope.launch {
-            taskRepository.undoLastDelete()
+            val restoredId = taskRepository.undoLastDelete()
+            if (restoredId != null) {
+                taskRepository.getTaskById(restoredId)?.let { restored ->
+                    reminderScheduler?.scheduleTaskReminder(restored)
+                }
+                streakRepository.refreshTodayProgress()
+            }
         }
     }
 
@@ -208,73 +308,56 @@ class HomeViewModel(
         taskRepository.clearUndo()
     }
 
-    private fun buildUiState(
-        tasks: List<Task>,
-        categories: List<Category>,
-        preferences: UserPreferences,
-        deletedTask: Task?,
-        interaction: HomePetInteraction,
-    ): HomeUiState {
+    private fun buildUiState(input: HomeBuildInput): HomeUiState {
         val today = timeProvider.today()
-        val greetingPeriod = greetingPeriodFor(timeProvider.currentTime())
-        val categoriesById = categories.associateBy { it.id }
-
-        val todayTasks = tasks.filter { task -> isHomeTodayTask(task, today) }
+        val categoriesById = input.categories.associateBy { it.id }
+        val todayTasks = input.tasks.filter { task -> isHomeTodayTask(task, today) }
         val completedCount = todayTasks.count { it.isDone }
-        val progress = HomeProgress(completedCount = completedCount, totalCount = todayTasks.size)
-
         val (highPriority, remaining) = todayTasks.partition { it.priority == TaskPriority.HIGH }
-        val priorityItems = highPriority.map { task ->
-            task.toHomeItem(categoriesById[task.categoryId], today)
-        }
-
-        val categoryGroups = groupByCategory(
-            tasks = remaining,
-            categories = categories,
-            categoriesById = categoriesById,
-            today = today,
-        )
-
-        val petPrompt = computePetPrompt(
-            todayTasks = todayTasks,
-            priorityTasks = highPriority,
-        )
-
+        val todayRecord = input.streak.records.firstOrNull { it.date == today }
         val moodInput = PetMoodInput(
             totalTasksToday = todayTasks.size,
             completedTasksToday = completedCount,
             priorityTasksRemaining = highPriority.count { !it.isDone },
-            lastInteractionAt = interaction.lastInteractionAt,
+            streakGrewToday = todayRecord?.opened == true && todayRecord.prioritySatisfied,
+            streakSavedByGrace = input.interaction.streakSavedByGrace,
+            streakBroken = input.interaction.streakBroken,
+            lastInteractionAt = input.interaction.lastInteractionAt,
         )
         latestMoodInput = moodInput
 
-        val selectedPet = resolvePetEntry(petDeps.roster, preferences.selectedPetId)
-        val petEmotion = petDeps.moodEngine.deriveMood(moodInput, interaction.lastEvent)
-        val petName = resolvePetDisplayName(preferences.petName, selectedPet)
+        val selectedPet = resolvePetEntry(petDeps.roster, input.preferences.selectedPetId)
+        val petEmotion = petDeps.moodEngine.deriveMood(moodInput, input.interaction.lastEvent)
 
         return HomeUiState(
-            greetingPeriod = greetingPeriod,
+            greetingPeriod = greetingPeriodFor(timeProvider.currentTime()),
             today = today,
-            petName = petName,
-            selectedPetId = selectedPet?.id ?: preferences.selectedPetId,
+            petName = resolvePetDisplayName(input.preferences.petName, selectedPet),
+            selectedPetId = selectedPet?.id ?: input.preferences.selectedPetId,
             petSpecies = selectedPet?.species ?: DEFAULT_SPECIES,
             petRivAssetPath = selectedPet?.riveAssetPath,
             petEmotion = petEmotion,
-            petBubbleMessage = if (preferences.quietPet) null else interaction.bubbleMessage,
-            quietPet = preferences.quietPet,
-            petReactionSignal = interaction.reactionSignal,
-            streakDays = STREAK_PLACEHOLDER_DAYS,
-            progress = progress,
-            petPrompt = petPrompt,
-            priorityTasks = priorityItems,
-            categoryGroups = categoryGroups,
-            deletedTaskForUndo = deletedTask,
+            petBubbleMessage = if (input.preferences.quietPet) null else input.interaction.bubbleMessage,
+            quietPet = input.preferences.quietPet,
+            petReactionSignal = input.interaction.reactionSignal,
+            streakDays = input.streak.state.current,
+            streakState = input.streak.state,
+            streakMode = input.preferences.streakMode,
+            restWeekday = input.preferences.restWeekday,
+            pendingRestWeekday = input.preferences.pendingRestWeekday,
+            pendingRestWeekdayEffectiveDate = input.preferences.pendingRestWeekdayEffectiveDate,
+            dayRecords = input.streak.records,
+            progress = HomeProgress(completedCount = completedCount, totalCount = todayTasks.size),
+            petPrompt = computePetPrompt(todayTasks = todayTasks, priorityTasks = highPriority),
+            priorityTasks = highPriority.map { it.toHomeItem(categoriesById[it.categoryId], today) },
+            categoryGroups = groupByCategory(remaining, input.categories, categoriesById, today),
+            deletedTaskForUndo = input.deletedTask,
         )
     }
 
     private fun triggerPetEvent(
         event: PetEvent,
-        reactionType: PetReactionType,
+        reactionType: PetReactionType?,
         moodInput: PetMoodInput,
     ) {
         val selectedPet = resolvePetEntry(petDeps.roster, latestPreferences.selectedPetId)
@@ -290,8 +373,13 @@ class HomeViewModel(
             current.copy(
                 lastEvent = event,
                 bubbleMessage = message ?: current.bubbleMessage,
-                reactionSignal = PetReactionSignal(reactionType, current.nextReactionId),
-                nextReactionId = current.nextReactionId + 1L,
+                reactionSignal = reactionType?.let { PetReactionSignal(it, current.nextReactionId) }
+                    ?: current.reactionSignal,
+                nextReactionId = if (reactionType != null) {
+                    current.nextReactionId + 1L
+                } else {
+                    current.nextReactionId
+                },
                 lastInteractionAt = timeProvider.now(),
             )
         }
@@ -347,10 +435,14 @@ class HomeViewModel(
                         "Unknown ViewModel class: ${modelClass.name}"
                     }
                     return HomeViewModel(
-                        taskRepository = container.taskRepository,
-                        categoryRepository = container.categoryRepository,
-                        preferencesRepository = container.preferencesRepository,
+                        repositories = HomeRepositories(
+                            tasks = container.taskRepository,
+                            categories = container.categoryRepository,
+                            preferences = container.preferencesRepository,
+                            streaks = container.streakRepository,
+                        ),
                         timeProvider = container.timeProvider,
+                        reminderScheduler = container.reminderScheduler,
                         petDeps = PetDependencies(
                             roster = container.petRoster,
                             moodEngine = container.petMoodEngine,

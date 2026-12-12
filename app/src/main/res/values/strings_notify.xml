@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_task_due_name">Task reminders</string>
+    <string name="channel_task_due_description">Reminders when a scheduled task is due</string>
+    <string name="channel_streak_risk_name">Streak check-ins</string>
+    <string name="channel_streak_risk_description">Evening nudge if priority items remain for today</string>
+    <string name="channel_habit_name">Habit nudges</string>
+    <string name="channel_habit_description">Gentle hydration and daily habit reminders</string>
+
+    <string name="notify_action_done">Done</string>
+    <string name="notify_action_snooze">Snooze 15m</string>
+    <string name="notify_action_log_water">Log water</string>
+
+    <string name="notify_title_task_due">%1$s • Task reminder</string>
+    <string name="notify_title_task_due_quiet">Task due</string>
+    <string name="notify_title_streak_risk">%1$s • Streak check-in</string>
+    <string name="notify_title_streak_risk_quiet">Streak check-in</string>
+    <string name="notify_title_water">%1$s • Water check-in</string>
+    <string name="notify_title_water_quiet">Water reminder</string>
+</resources>

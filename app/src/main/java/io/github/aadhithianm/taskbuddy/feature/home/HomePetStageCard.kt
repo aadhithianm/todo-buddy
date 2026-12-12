@@ -59,6 +59,7 @@ internal fun HomePetStageCard(
     uiState: HomeUiState,
     onPetTap: () -> Unit,
     onPetLongPress: () -> Unit,
+    onStreakClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -78,6 +79,7 @@ internal fun HomePetStageCard(
                 greetingPeriod = uiState.greetingPeriod,
                 today = uiState.today,
                 streakDays = uiState.streakDays,
+                onStreakClick = onStreakClick,
             )
             HomePetBubbleRow(
                 uiState = uiState,
@@ -97,6 +99,7 @@ private fun HomeGreetingHeader(
     greetingPeriod: HomeGreetingPeriod,
     today: LocalDate,
     streakDays: Int,
+    onStreakClick: () -> Unit,
 ) {
     val greeting = when (greetingPeriod) {
         HomeGreetingPeriod.MORNING -> stringResource(R.string.home_greeting_morning)
@@ -131,7 +134,7 @@ private fun HomeGreetingHeader(
                 )
             }
         }
-        StreakChip(streakDays = streakDays)
+        StreakChip(streakDays = streakDays, onClick = onStreakClick)
     }
 }
 
@@ -195,6 +198,7 @@ private fun HomePetBubbleRow(
 @Composable
 private fun StreakChip(
     streakDays: Int,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = TaskBuddyThemeTokens.colors
@@ -202,6 +206,7 @@ private fun StreakChip(
     val a11yText = stringResource(R.string.a11y_home_streak_chip, streakText)
 
     Surface(
+        onClick = onClick,
         modifier = modifier
             .sizeIn(minHeight = TaskBuddySpacing.TouchTargetMin)
             .semantics(mergeDescendants = true) { contentDescription = a11yText },

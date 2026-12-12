@@ -1,0 +1,21 @@
+<resources>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_page_indicator_a11y">Page %1$d of %2$d</string>
+
+    <string name="onboarding_page_1_title">Plan your day, calmly</string>
+    <string name="onboarding_page_1_body">Keep priority tasks pinned at the top, organise with unlimited categories, and focus without paywalls or limits.</string>
+
+    <string name="onboarding_page_2_title">Gentle streaks &amp; habits</string>
+    <string name="onboarding_page_2_body">Choose Strict, Gentle, or Rest day streak rules, plus water reminders spaced gently across your day.</string>
+
+    <string name="onboarding_page_3_title">Yours, offline &amp; private</string>
+    <string name="onboarding_page_3_body">Customise wallpapers, colours, and fonts. Everything stays on your device — no account, no ads, no internet.</string>
+
+    <string name="onboarding_pet_title">Choose your companion</string>
+    <string name="onboarding_pet_subtitle">Pick a buddy to cheer you on. You can switch companions any day.</string>
+    <string name="onboarding_pet_name_label">Companion name</string>
+    <string name="onboarding_pet_name_placeholder">Enter a name</string>
+    <string name="a11y_onboarding_pet_card">Select %1$s the %2$s</string>
+</resources>

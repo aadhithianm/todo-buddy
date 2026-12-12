@@ -17,4 +17,7 @@ interface StreakStateDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(state: StreakState)
+
+    @Query("DELETE FROM streak_state")
+    suspend fun deleteAll()
 }

@@ -86,6 +86,7 @@ fun TasksRoute(
     today: LocalDate,
     onManageCategories: () -> Unit,
     modifier: Modifier = Modifier,
+    habitsContent: @Composable (Modifier) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val actions = remember(viewModel, onManageCategories) {
@@ -107,6 +108,7 @@ fun TasksRoute(
         today = today,
         actions = actions,
         modifier = modifier,
+        habitsContent = habitsContent,
     )
 
     if (uiState.isEditorOpen) {
@@ -129,6 +131,7 @@ fun TasksScreen(
     today: LocalDate,
     actions: TasksScreenActions,
     modifier: Modifier = Modifier,
+    habitsContent: @Composable (Modifier) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     TasksUndoSnackbarEffect(
@@ -166,6 +169,7 @@ fun TasksScreen(
                 uiState = uiState,
                 today = today,
                 actions = actions,
+                habitsContent = habitsContent,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -322,16 +326,12 @@ private fun TasksBodyContent(
     uiState: TasksUiState,
     today: LocalDate,
     actions: TasksScreenActions,
+    habitsContent: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when {
         uiState.selectedTab == TasksFilterTab.HABITS -> {
-            Box(modifier = modifier.fillMaxSize().padding(TaskBuddySpacing.Lg)) {
-                EmptyStateCard(
-                    title = stringResource(R.string.tasks_habits_placeholder_title),
-                    message = stringResource(R.string.tasks_habits_placeholder_message),
-                )
-            }
+            habitsContent(modifier)
         }
         uiState.sections.isEmpty() -> {
             TasksEmptyState(uiState = uiState, onAddTask = actions.onAddTask, modifier = modifier)
