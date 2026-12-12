@@ -1,0 +1,5 @@
+Pet #43: Acorn Hedgehog
+
+Import 43_acorn_hedgehog.png into Rive as a reference. Suggested state machine: Idle (loop) with gentle body bob/breath and periodic blink; Tap (Trigger) transitions to React (one-shot squash-and-stretch + blink/cheer), then returns to Idle. Optional Boolean input isExcited switches to a faster happy loop.
+
+This source is a flattened raster extraction, not layered vector artwork or a native .riv file. For independent limb motion, redraw/segment body parts into vector shapes in Rive Editor.
