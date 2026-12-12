@@ -1,0 +1,33 @@
+<resources>
+    <string name="focus_title">Focus Timer</string>
+    <string name="focus_phase_idle">Ready to focus</string>
+    <string name="focus_phase_focus">Focus session</string>
+    <string name="focus_phase_short_break">Short break</string>
+    <string name="focus_phase_long_break">Long break</string>
+    <string name="focus_phase_paused">Paused</string>
+    <string name="focus_start">Start focus</string>
+    <string name="focus_pause">Pause</string>
+    <string name="focus_resume">Resume</string>
+    <string name="focus_reset">Reset</string>
+    <string name="focus_skip_break">Skip break</string>
+    <string name="focus_sessions_format">%1$d focus sessions today</string>
+    <string name="focus_select_task_label">Focusing on</string>
+    <string name="focus_no_task_selected">Open study session</string>
+    <string name="focus_pet_cheering">I am right here with you.</string>
+    <string name="focus_pet_break">Nice work. Take a breather.</string>
+
+    <string name="timetable_title">Assignment Timetable</string>
+    <string name="timetable_overdue">Overdue</string>
+    <string name="timetable_today">Today</string>
+    <string name="timetable_tomorrow">Tomorrow</string>
+    <string name="timetable_unscheduled">No due date</string>
+    <string name="timetable_empty_title">All clear</string>
+    <string name="timetable_empty_message">No upcoming deadlines. Add a task with a due date to see it here.</string>
+
+    <string name="settings_focus_title">Pomodoro Focus Mode</string>
+    <string name="settings_focus_subtitle">25/5 focus timer with your pet companion</string>
+    <string name="settings_timetable_title">Assignment Timetable</string>
+    <string name="settings_timetable_subtitle">Upcoming deadlines grouped by day</string>
+    <string name="home_focus_chip">Focus</string>
+    <string name="tasks_timetable_cd">Open assignment timetable</string>
+</resources>

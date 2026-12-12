@@ -51,6 +51,8 @@ import io.github.aadhithianm.taskbuddy.data.local.entity.Task
 import io.github.aadhithianm.taskbuddy.data.repository.DarkModePreference
 import io.github.aadhithianm.taskbuddy.data.repository.NewTaskInput
 import io.github.aadhithianm.taskbuddy.data.repository.UserPreferences
+import io.github.aadhithianm.taskbuddy.feature.focus.FocusRoute
+import io.github.aadhithianm.taskbuddy.feature.focus.FocusViewModel
 import io.github.aadhithianm.taskbuddy.feature.habits.HabitTrackerRoute
 import io.github.aadhithianm.taskbuddy.feature.habits.HabitTrackerViewModel
 import io.github.aadhithianm.taskbuddy.feature.home.HomeRoute
@@ -60,6 +62,7 @@ import io.github.aadhithianm.taskbuddy.feature.pet.PetRoomRoute
 import io.github.aadhithianm.taskbuddy.feature.pet.PetRoomViewModel
 import io.github.aadhithianm.taskbuddy.feature.rewards.RewardsRoute
 import io.github.aadhithianm.taskbuddy.feature.rewards.RewardsViewModel
+import io.github.aadhithianm.taskbuddy.feature.settings.SettingsNavCallbacks
 import io.github.aadhithianm.taskbuddy.feature.settings.SettingsRoute
 import io.github.aadhithianm.taskbuddy.feature.settings.SettingsViewModel
 import io.github.aadhithianm.taskbuddy.feature.stats.StatsRoute
@@ -74,6 +77,8 @@ import io.github.aadhithianm.taskbuddy.feature.tasks.TasksViewModel
 import io.github.aadhithianm.taskbuddy.feature.themes.ThemeRoute
 import io.github.aadhithianm.taskbuddy.feature.themes.ThemeViewModel
 import io.github.aadhithianm.taskbuddy.feature.themes.WallpaperBackdrop
+import io.github.aadhithianm.taskbuddy.feature.timetable.TimetableRoute
+import io.github.aadhithianm.taskbuddy.feature.timetable.TimetableViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -81,6 +86,8 @@ private const val ROUTE_CATEGORIES = "categories"
 private const val ROUTE_THEMES = "themes"
 private const val ROUTE_REWARDS = "rewards"
 private const val ROUTE_STATS = "stats"
+private const val ROUTE_FOCUS = "focus"
+private const val ROUTE_TIMETABLE = "timetable"
 
 private enum class TopLevelDestination(
     val route: String,
@@ -159,7 +166,9 @@ private fun TaskBuddyShell(container: AppContainer) {
     val showBottomBar = currentRoute != ROUTE_CATEGORIES &&
         currentRoute != ROUTE_THEMES &&
         currentRoute != ROUTE_REWARDS &&
-        currentRoute != ROUTE_STATS
+        currentRoute != ROUTE_STATS &&
+        currentRoute != ROUTE_FOCUS &&
+        currentRoute != ROUTE_TIMETABLE
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -255,9 +264,13 @@ private fun TaskBuddyNavHost(
             )
             SettingsRoute(
                 viewModel = settingsViewModel,
-                onOpenThemes = { navController.navigate(ROUTE_THEMES) },
-                onOpenRewards = { navController.navigate(ROUTE_REWARDS) },
-                onOpenStats = { navController.navigate(ROUTE_STATS) },
+                navCallbacks = SettingsNavCallbacks(
+                    onOpenThemes = { navController.navigate(ROUTE_THEMES) },
+                    onOpenRewards = { navController.navigate(ROUTE_REWARDS) },
+                    onOpenStats = { navController.navigate(ROUTE_STATS) },
+                    onOpenFocus = { navController.navigate(ROUTE_FOCUS) },
+                    onOpenTimetable = { navController.navigate(ROUTE_TIMETABLE) },
+                ),
             )
         }
         secondaryNavRoutes(navController = navController, container = container)
@@ -286,6 +299,18 @@ private fun androidx.navigation.NavGraphBuilder.secondaryNavRoutes(
             factory = ThemeViewModel.factory(container, context),
         )
         ThemeRoute(viewModel = themeViewModel, onBack = { navController.popBackStack() })
+    }
+    composable(ROUTE_FOCUS) {
+        val focusViewModel: FocusViewModel = viewModel(
+            factory = FocusViewModel.factory(container),
+        )
+        FocusRoute(viewModel = focusViewModel, onBack = { navController.popBackStack() })
+    }
+    composable(ROUTE_TIMETABLE) {
+        val timetableViewModel: TimetableViewModel = viewModel(
+            factory = TimetableViewModel.factory(container),
+        )
+        TimetableRoute(viewModel = timetableViewModel, onBack = { navController.popBackStack() })
     }
 }
 

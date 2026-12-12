@@ -52,6 +52,8 @@ internal fun rememberSettingsActions(
             onOpenThemes = navCallbacks.onOpenThemes,
             onOpenRewards = navCallbacks.onOpenRewards,
             onOpenStats = navCallbacks.onOpenStats,
+            onOpenFocus = navCallbacks.onOpenFocus,
+            onOpenTimetable = navCallbacks.onOpenTimetable,
             onExportBackup = onExportBackup,
             onImportBackup = onImportBackup,
             onConfirmImport = { viewModel.onBackupEvent(SettingsBackupEvent.ConfirmImport) },

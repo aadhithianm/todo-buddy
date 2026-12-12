@@ -77,6 +77,8 @@ data class SettingsActions(
     val onOpenThemes: () -> Unit = {},
     val onOpenRewards: () -> Unit = {},
     val onOpenStats: () -> Unit = {},
+    val onOpenFocus: () -> Unit = {},
+    val onOpenTimetable: () -> Unit = {},
     val onExportBackup: () -> Unit = {},
     val onImportBackup: () -> Unit = {},
     val onConfirmImport: () -> Unit = {},
@@ -87,9 +89,7 @@ data class SettingsActions(
 @Composable
 fun SettingsRoute(
     viewModel: SettingsViewModel,
-    onOpenThemes: () -> Unit = {},
-    onOpenRewards: () -> Unit = {},
-    onOpenStats: () -> Unit = {},
+    navCallbacks: SettingsNavCallbacks = SettingsNavCallbacks(),
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -125,7 +125,7 @@ fun SettingsRoute(
 
     val actions = rememberSettingsActions(
         viewModel = viewModel,
-        navCallbacks = SettingsNavCallbacks(onOpenThemes, onOpenRewards, onOpenStats),
+        navCallbacks = navCallbacks,
         onRequestNotificationPermission = {
             if (NotificationPermissionHelper.isPermissionRequired()) {
                 permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -209,30 +209,37 @@ private fun SettingsSectionsList(
         item(key = "settings_themes_section") { ThemesSettingsSection(onOpenThemes = actions.onOpenThemes) }
         item(key = "settings_rewards_section") {
             SettingsNavSection(
-                title = stringResource(R.string.settings_rewards_title),
-                subtitle = stringResource(R.string.settings_rewards_subtitle),
-                onClick = actions.onOpenRewards,
+                stringResource(R.string.settings_rewards_title),
+                stringResource(R.string.settings_rewards_subtitle),
+                actions.onOpenRewards,
             )
         }
         item(key = "settings_stats_section") {
             SettingsNavSection(
-                title = stringResource(R.string.settings_stats_title),
-                subtitle = stringResource(R.string.settings_stats_subtitle),
-                onClick = actions.onOpenStats,
+                stringResource(R.string.settings_stats_title),
+                stringResource(R.string.settings_stats_subtitle),
+                actions.onOpenStats,
+            )
+        }
+        item(key = "settings_focus_section") {
+            SettingsNavSection(
+                stringResource(R.string.settings_focus_title),
+                stringResource(R.string.settings_focus_subtitle),
+                actions.onOpenFocus,
+            )
+        }
+        item(key = "settings_timetable_section") {
+            SettingsNavSection(
+                stringResource(R.string.settings_timetable_title),
+                stringResource(R.string.settings_timetable_subtitle),
+                actions.onOpenTimetable,
             )
         }
         item(key = "settings_streak_section") { StreakSettingsSection(uiState = uiState, actions = actions) }
         item(key = "settings_notifications_section") {
-            NotificationsSettingsSection(
-                uiState = uiState,
-                hasNotificationPermission = hasNotificationPermission,
-                actions = actions,
-                onPickTime = onPickTime,
-            )
+            NotificationsSettingsSection(uiState, hasNotificationPermission, actions, onPickTime)
         }
-        item(key = "settings_battery_help") {
-            BatteryHelpCard(onOpenBatterySettings = actions.onOpenBatterySettings)
-        }
+        item(key = "settings_battery_help") { BatteryHelpCard(onOpenBatterySettings = actions.onOpenBatterySettings) }
         item(key = "settings_pet_a11y_section") { PetAndMotionSection(uiState = uiState, actions = actions) }
         item(key = "settings_backup_section") { BackupSettingsSection(uiState = uiState, actions = actions) }
         item(key = "settings_about_section") { AboutSettingsSection() }
