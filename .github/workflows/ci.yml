@@ -15,7 +15,9 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests, lint, detekt, debug build
-        run: ./gradlew testDebugUnitTest lintDebug detekt assembleDebug
+        run: |
+          chmod +x gradlew scripts/check-manifest.sh
+          ./gradlew testDebugUnitTest lintDebug detekt assembleDebug
       - name: Audit merged manifest (no INTERNET permission)
         run: bash scripts/check-manifest.sh
       - name: Secret scan

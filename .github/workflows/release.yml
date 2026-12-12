@@ -27,7 +27,9 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew testReleaseUnitTest lintRelease assembleRelease
+        run: |
+          chmod +x gradlew scripts/check-manifest.sh
+          ./gradlew testReleaseUnitTest lintRelease assembleRelease
 
       - name: Audit merged release manifest
         run: |
