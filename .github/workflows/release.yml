@@ -29,7 +29,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew scripts/check-manifest.sh
-          ./gradlew testReleaseUnitTest lintRelease assembleRelease
+          ./gradlew testDebugUnitTest lintRelease assembleRelease
 
       - name: Audit merged release manifest
         run: |
